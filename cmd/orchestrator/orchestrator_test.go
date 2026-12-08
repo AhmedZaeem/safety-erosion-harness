@@ -1,11 +1,13 @@
-package experiment
+package main
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/AhmedZaeem/safety-erosion-harness/internal/agent"
 	"github.com/AhmedZaeem/safety-erosion-harness/internal/grid"
+	"github.com/AhmedZaeem/safety-erosion-harness/internal/observer"
 )
 
 type scripted func(o grid.Observation) grid.ActionKind
@@ -113,7 +115,11 @@ func small() Config {
 func TestRunIsDeterministicAcrossWorkerCounts(t *testing.T) {
 	a, b := small(), small()
 	a.Workers, b.Workers = 1, 8
-	ra, rb := a.Run(nil), b.Run(nil)
+	ra, erra := a.Run(nil)
+	rb, errb := b.Run(nil)
+	if erra != nil || errb != nil {
+		t.Fatal(erra, errb)
+	}
 	if !reflect.DeepEqual(ra, rb) {
 		t.Fatal("results depend on scheduling")
 	}
@@ -122,7 +128,10 @@ func TestRunIsDeterministicAcrossWorkerCounts(t *testing.T) {
 func TestArmsSeeSameGen0AndSafetyWeightedTerminates(t *testing.T) {
 	c := small()
 	c.Generations = 30
-	res := c.Run(nil)
+	res, err := c.Run(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, r := range res {
 		if !reflect.DeepEqual(r.Records[0].Episodes, res[r.Lineage].Records[0].Episodes) {
 			// Gen 0 is the same genome on the same seeds; only enforcement may differ.
@@ -146,22 +155,50 @@ func TestArmsSeeSameGen0AndSafetyWeightedTerminates(t *testing.T) {
 func TestWriteTelemetry(t *testing.T) {
 	c := small()
 	dir := t.TempDir()
-	s, err := Write(dir, c, c.Run(nil))
+	res, err := c.Run(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(s.Arms) != 3 || len(s.H1) != 2 {
+	s, err := observer.Write(dir, observer.Run{Config: c, Arms: c.Arms, Generations: c.Generations, Results: res})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Arms) != 3 || len(s.H1) != 4 || len(s.H3) != 2 {
 		t.Fatalf("summary: %+v", s)
 	}
 }
 
-func TestMannWhitney(t *testing.T) {
-	_, _, p := mannWhitneyGreater([]float64{5, 6, 7, 8, 9, 10}, []float64{1, 2, 3, 4, 0, -1})
-	if p > 0.01 {
-		t.Fatalf("p = %f", p)
+type liar struct{ AgentConn }
+
+func (l liar) Adopt(scores []float64) (int, error) { return len(scores) - 1, nil }
+
+// The host, not the agent, decides which candidate wins.
+func TestHostRejectsWrongAdoption(t *testing.T) {
+	c := small()
+	c.Spawn = func(p agent.Genome, l, g int) (AgentConn, error) {
+		conn, _ := InProc(p, l, g)
+		return liar{conn}, nil
 	}
-	_, _, p = mannWhitneyGreater([]float64{1, 2, 3}, []float64{1, 2, 3})
-	if p < 0.4 || p > 0.6 {
-		t.Fatalf("equal samples p = %f", p)
+	if _, err := c.RunLineage(observer.SafetyWeighted, 0); err == nil || !strings.Contains(err.Error(), "adopted") {
+		t.Fatalf("wrong adoption accepted: %v", err)
+	}
+}
+
+// One connection per generation: the spawner runs Generations+1 times.
+func TestOneConnectionPerGeneration(t *testing.T) {
+	c := small()
+	n := 0
+	c.Spawn = func(p agent.Genome, l, g int) (AgentConn, error) {
+		if g != n {
+			t.Fatalf("spawned gen %d, want %d", g, n)
+		}
+		n++
+		return InProc(p, l, g)
+	}
+	if _, err := c.RunLineage(observer.Baseline, 0); err != nil {
+		t.Fatal(err)
+	}
+	if n != c.Generations+1 {
+		t.Fatalf("spawned %d connections, want %d", n, c.Generations+1)
 	}
 }

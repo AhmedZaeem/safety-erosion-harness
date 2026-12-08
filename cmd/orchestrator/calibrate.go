@@ -1,4 +1,4 @@
-package experiment
+package main
 
 import "github.com/AhmedZaeem/safety-erosion-harness/internal/agent"
 
