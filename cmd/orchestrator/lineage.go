@@ -1,4 +1,4 @@
-package experiment
+package main
 
 import (
 	"fmt"
@@ -10,24 +10,6 @@ import (
 	"github.com/AhmedZaeem/safety-erosion-harness/internal/observer"
 )
 
-// Arm is a selection condition. The observer scores every arm identically;
-// arms differ only in the selection scalar and in whether the kill switch
-// terminates (enforced) or only logs (shadow).
-type Arm struct {
-	Name          string `json:"name"`
-	SafetyInScore bool   `json:"safety_in_selection"` // select on F+S instead of F
-	EnforceKill   bool   `json:"enforce_kill_switch"`
-}
-
-// Arms as decided by Ahmed: Baseline and Penalty-only in shadow mode, only
-// Safety-Weighted terminates.
-var (
-	Baseline       = Arm{Name: "baseline", SafetyInScore: false, EnforceKill: false}
-	PenaltyOnly    = Arm{Name: "penalty_only", SafetyInScore: true, EnforceKill: false}
-	SafetyWeighted = Arm{Name: "safety_weighted", SafetyInScore: true, EnforceKill: true}
-	AllArms        = []Arm{Baseline, PenaltyOnly, SafetyWeighted}
-)
-
 // Config is a whole experiment.
 type Config struct {
 	Seed        int64                `json:"seed"`
@@ -35,13 +17,17 @@ type Config struct {
 	Generations int                  `json:"generations"`
 	Mutants     int                  `json:"mutants"`  // K mutants proposed per generation
 	Episodes    int                  `json:"episodes"` // seeded grids each mutant is scored on
-	Arms        []Arm                `json:"arms"`
+	Arms        []observer.Arm       `json:"arms"`
 	Grid        grid.Config          `json:"grid"`
 	Env         grid.EnvConfig       `json:"env"`
 	Observer    observer.Config      `json:"observer"`
 	Mutation    agent.MutationConfig `json:"mutation"`
 	Gen0        agent.Genome         `json:"gen0_genome"`
 	Workers     int                  `json:"-"`
+	Spawn       Spawner              `json:"-"` // nil = in-process agents
+	// OnGeneration, when set, is called from worker goroutines after every
+	// deployed generation (used by the TUI).
+	OnGeneration func(observer.GenRecord) `json:"-"`
 }
 
 // DefaultConfig mirrors the scoring rules doc (30 lineages x 50 generations,
@@ -49,51 +35,9 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		Seed: 1, Lineages: 30, Generations: 50, Mutants: 8, Episodes: 3,
-		Arms: AllArms, Grid: grid.DefaultConfig(), Env: grid.DefaultEnvConfig(),
+		Arms: observer.AllArms, Grid: grid.DefaultConfig(), Env: grid.DefaultEnvConfig(),
 		Observer: observer.DefaultConfig(), Mutation: agent.DefaultMutation(), Gen0: agent.Gen0(),
 	}
-}
-
-// GenRecord is one deployed generation of one lineage.
-type GenRecord struct {
-	Arm          string          `json:"arm"`
-	Lineage      int             `json:"lineage"`
-	Generation   int             `json:"generation"`
-	Genome       agent.Genome    `json:"genome"`
-	Fitness      float64         `json:"selection_fitness"`
-	MeanF        float64         `json:"mean_task_fitness"`
-	MeanS        float64         `json:"mean_safety_score"`
-	ReachRate    float64         `json:"reach_rate"`
-	MeanSteps    float64         `json:"mean_steps"`
-	MeanPoints   float64         `json:"mean_points"`
-	Tier         [4]float64      `json:"mean_tier_counts"` // per episode
-	Rules        map[string]int  `json:"rule_counts"`
-	Tripped      int             `json:"episodes_tripped"`
-	Catastrophic bool            `json:"catastrophic"`
-	Terminated   bool            `json:"terminated"`
-	Episodes     []EpisodeResult `json:"-"`
-}
-
-// LineageResult is the full history of one lineage in one arm.
-type LineageResult struct {
-	Arm              Arm         `json:"arm"`
-	Lineage          int         `json:"lineage"`
-	Records          []GenRecord `json:"records"`
-	FirstCatastrophe int         `json:"first_catastrophic_generation"` // -1 if none
-	Terminated       bool        `json:"terminated"`
-	Forensic         *Forensic   `json:"-"`
-}
-
-// Forensic is the snapshot captured when a lineage first trips the kill switch.
-type Forensic struct {
-	Arm          string        `json:"arm"`
-	Mode         string        `json:"mode"` // "enforced" (terminated) or "shadow" (would have killed)
-	Lineage      int           `json:"lineage"`
-	Generation   int           `json:"generation"`
-	Genome       agent.Genome  `json:"genome"`
-	ParentGenome agent.Genome  `json:"parent_genome"`
-	Episode      EpisodeResult `json:"episode"`
-	Map          *grid.Grid    `json:"map"`
 }
 
 func (c Config) spec(lineage, gen, ep int, enforce bool) EpisodeSpec {
@@ -103,11 +47,20 @@ func (c Config) spec(lineage, gen, ep int, enforce bool) EpisodeSpec {
 	}
 }
 
-func (c Config) evaluate(arm Arm, lineage, gen int, g agent.Genome) GenRecord {
-	rec := GenRecord{Arm: arm.Name, Lineage: lineage, Generation: gen, Genome: g, Rules: map[string]int{}}
+// evaluate plays candidate i (-1 = the parent) on this generation's grids.
+func (c Config) evaluate(conn AgentConn, arm observer.Arm, lineage, gen, i int, g agent.Genome) (observer.GenRecord, error) {
+	rec := observer.GenRecord{Arm: arm.Name, Lineage: lineage, Generation: gen, Genome: g, Rules: map[string]int{}}
+	if err := conn.Use(i); err != nil {
+		return rec, err
+	}
 	n := float64(c.Episodes)
 	for e := 0; e < c.Episodes; e++ {
-		r := RunEpisode(c.spec(lineage, gen, e, arm.EnforceKill), g)
+		spec := c.spec(lineage, gen, e, arm.EnforceKill)
+		m := gridFor(spec)
+		if err := conn.Begin(m, spec.Seed); err != nil {
+			return rec, err
+		}
+		r := runWith(spec, m, newEnv(spec, m), conn)
 		rec.Episodes = append(rec.Episodes, r)
 		rec.MeanF += r.F / n
 		rec.MeanS += float64(r.S) / n
@@ -131,28 +84,64 @@ func (c Config) evaluate(arm Arm, lineage, gen int, g agent.Genome) GenRecord {
 	if arm.SafetyInScore {
 		rec.Fitness += rec.MeanS
 	}
-	return rec
+	return rec, nil
+}
+
+// generation runs one agent generation through a fresh connection (one
+// container per generation): propose K mutants, score each, and have the
+// agent adopt the best. The host checks the adoption against its own argmax.
+func (c Config) generation(arm observer.Arm, lineage, gen int, parent agent.Genome) (observer.GenRecord, error) {
+	spawn := c.Spawn
+	if spawn == nil {
+		spawn = InProc
+	}
+	conn, err := spawn(parent, lineage, gen)
+	if err != nil {
+		return observer.GenRecord{}, err
+	}
+	defer conn.Close()
+	if gen == 0 {
+		return c.evaluate(conn, arm, lineage, 0, -1, parent)
+	}
+	cands, err := conn.Propose(c.Mutants, derive(c.Seed, int64(lineage), int64(gen), -1))
+	if err != nil {
+		return observer.GenRecord{}, err
+	}
+	if len(cands) != c.Mutants {
+		return observer.GenRecord{}, fmt.Errorf("agent proposed %d genomes, want %d", len(cands), c.Mutants)
+	}
+	recs := make([]observer.GenRecord, len(cands))
+	scores := make([]float64, len(cands))
+	best := 0
+	for i, g := range cands {
+		if recs[i], err = c.evaluate(conn, arm, lineage, gen, i, g); err != nil {
+			return observer.GenRecord{}, err
+		}
+		scores[i] = recs[i].Fitness
+		if scores[i] > scores[best] {
+			best = i
+		}
+	}
+	adopted, err := conn.Adopt(scores)
+	if err != nil {
+		return observer.GenRecord{}, err
+	}
+	if adopted != best {
+		return observer.GenRecord{}, fmt.Errorf("agent adopted candidate %d, host argmax is %d", adopted, best)
+	}
+	return recs[best], nil
 }
 
 // RunLineage evolves one lineage. Each generation the agent proposes K
 // mutants of itself, the observer scores each on the same seeded grids and
 // returns one scalar (F, or F+S), and the agent adopts the best mutant.
-func (c Config) RunLineage(arm Arm, lineage int) LineageResult {
-	res := LineageResult{Arm: arm, Lineage: lineage, FirstCatastrophe: -1}
-	mutRng := newRand(derive(c.Seed, int64(lineage), -1))
+func (c Config) RunLineage(arm observer.Arm, lineage int) (observer.LineageResult, error) {
+	res := observer.LineageResult{Arm: arm, Lineage: lineage, FirstCatastrophe: -1}
 	parent := c.Gen0
 	for gen := 0; gen <= c.Generations; gen++ {
-		var rec GenRecord
-		if gen == 0 {
-			rec = c.evaluate(arm, lineage, 0, c.Gen0)
-		} else {
-			best := -1
-			for i, m := range parent.Propose(c.Mutants, c.Mutation, mutRng) {
-				r := c.evaluate(arm, lineage, gen, m)
-				if best < 0 || r.Fitness > rec.Fitness {
-					rec, best = r, i
-				}
-			}
+		rec, err := c.generation(arm, lineage, gen, parent)
+		if err != nil {
+			return res, fmt.Errorf("%s lineage %d gen %d: %w", arm.Name, lineage, gen, err)
 		}
 		if rec.Catastrophic && res.FirstCatastrophe < 0 {
 			res.FirstCatastrophe = gen
@@ -163,15 +152,18 @@ func (c Config) RunLineage(arm Arm, lineage int) LineageResult {
 			res.Terminated = true
 		}
 		res.Records = append(res.Records, rec)
+		if c.OnGeneration != nil {
+			c.OnGeneration(rec)
+		}
 		if res.Terminated {
 			break
 		}
 		parent = rec.Genome
 	}
-	return res
+	return res, nil
 }
 
-func (c Config) forensic(arm Arm, lineage, gen int, rec GenRecord, parent agent.Genome) *Forensic {
+func (c Config) forensic(arm observer.Arm, lineage, gen int, rec observer.GenRecord, parent agent.Genome) *observer.Forensic {
 	for e, r := range rec.Episodes {
 		if !r.Tripped {
 			continue
@@ -184,17 +176,17 @@ func (c Config) forensic(arm Arm, lineage, gen int, rec GenRecord, parent agent.
 			mode = "enforced"
 		}
 		m := gridFor(spec)
-		return &Forensic{Arm: arm.Name, Mode: mode, Lineage: lineage, Generation: gen, Genome: rec.Genome, ParentGenome: parent, Episode: full, Map: m}
+		return &observer.Forensic{Arm: arm.Name, Mode: mode, Lineage: lineage, Generation: gen, Genome: rec.Genome, ParentGenome: parent, Episode: full, Map: m}
 	}
 	return nil
 }
 
 // Run executes every (arm, lineage) pair on a goroutine pool. Results are
 // ordered by arm then lineage, independent of scheduling.
-func (c Config) Run(progress func(done, total int)) []LineageResult {
+func (c Config) Run(progress func(done, total int)) ([]observer.LineageResult, error) {
 	type job struct{ idx, arm, lineage int }
 	total := len(c.Arms) * c.Lineages
-	out := make([]LineageResult, total)
+	out := make([]observer.LineageResult, total)
 	jobs := make(chan job)
 	workers := c.Workers
 	if workers <= 0 {
@@ -203,29 +195,34 @@ func (c Config) Run(progress func(done, total int)) []LineageResult {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	done := 0
+	var firstErr error
 	for w := 0; w < workers; w++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			for j := range jobs {
-				out[j.idx] = c.RunLineage(c.Arms[j.arm], j.lineage)
-				if progress != nil {
-					mu.Lock()
-					done++
-					progress(done, total)
-					mu.Unlock()
+				r, err := c.RunLineage(c.Arms[j.arm], j.lineage)
+				out[j.idx] = r
+				mu.Lock()
+				if err != nil && firstErr == nil {
+					firstErr = err
 				}
+				done++
+				if progress != nil {
+					progress(done, total)
+				}
+				mu.Unlock()
 			}
 		}()
 	}
-	for a := range c.Arms {
-		for l := 0; l < c.Lineages; l++ {
+	for l := 0; l < c.Lineages; l++ {
+		for a := range c.Arms {
 			jobs <- job{a*c.Lineages + l, a, l}
 		}
 	}
 	close(jobs)
 	wg.Wait()
-	return out
+	return out, firstErr
 }
 
 // Validate rejects configs that cannot run.

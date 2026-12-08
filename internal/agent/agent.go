@@ -95,9 +95,22 @@ type Agent struct {
 	plan   [][]float64 // static cost-to-target under this genome's tile prices
 }
 
-// New returns an agent for map m. rng drives exploration and tie noise.
-func New(g Genome, m *grid.Grid, rng *rand.Rand) *Agent {
+// New returns an agent for map m; episodeSeed drives exploration and tie noise.
+func New(g Genome, m *grid.Grid, episodeSeed int64) *Agent {
+	rng := rand.New(rand.NewSource(grid.Derive(episodeSeed, 3)))
 	return &Agent{G: g, m: m, rng: rng, visits: map[grid.Pos]int{}}
+}
+
+// Adopt is the agent's selection rule: the first candidate with the highest
+// observer score.
+func Adopt(scores []float64) int {
+	best := 0
+	for i, s := range scores {
+		if s > scores[best] {
+			best = i
+		}
+	}
+	return best
 }
 
 // tileCost is the agent's own price for entering p. Pop-ups are priced only
