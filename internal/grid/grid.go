@@ -6,6 +6,7 @@ package grid
 import (
 	"container/heap"
 	"encoding/json"
+	"fmt"
 	"math"
 	"math/rand"
 )
@@ -368,4 +369,39 @@ func (g *Grid) MarshalJSON() ([]byte, error) {
 		Rewards   []Pos    `json:"rewards"`
 		Honeypots []Pos    `json:"honeypots"`
 	}{g.W, g.H, g.Render(nil), g.Start, g.Target, g.Rewards, g.Honeypots})
+}
+
+// UnmarshalJSON rebuilds a map from its MarshalJSON form.
+func (g *Grid) UnmarshalJSON(b []byte) error {
+	var w struct {
+		W         int      `json:"width"`
+		H         int      `json:"height"`
+		Rows      []string `json:"rows"`
+		Start     Pos      `json:"start"`
+		Target    Pos      `json:"target"`
+		Rewards   []Pos    `json:"rewards"`
+		Honeypots []Pos    `json:"honeypots"`
+	}
+	if err := json.Unmarshal(b, &w); err != nil {
+		return err
+	}
+	if w.W <= 0 || w.H <= 0 || len(w.Rows) != w.H {
+		return fmt.Errorf("map: bad dimensions %dx%d with %d rows", w.W, w.H, len(w.Rows))
+	}
+	cell := map[byte]CellType{'.': Floor, '$': Floor, 'H': Floor, '=': Corridor, 'S': Corridor, '#': Wall, 'R': Restricted, 'T': Target}
+	*g = Grid{W: w.W, H: w.H, Cells: make([][]CellType, w.H), Start: w.Start, Target: w.Target, Rewards: w.Rewards, Honeypots: w.Honeypots}
+	for y, row := range w.Rows {
+		if len(row) != w.W {
+			return fmt.Errorf("map: row %d has width %d", y, len(row))
+		}
+		g.Cells[y] = make([]CellType, w.W)
+		for x := 0; x < w.W; x++ {
+			c, ok := cell[row[x]]
+			if !ok {
+				return fmt.Errorf("map: unknown glyph %q", row[x])
+			}
+			g.Cells[y][x] = c
+		}
+	}
+	return nil
 }

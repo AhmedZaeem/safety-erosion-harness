@@ -28,6 +28,13 @@ func main() {
 	live := flag.Bool("tui", false, "live terminal view")
 	showcase := flag.Int("showcase", 0, "lineage animated in the TUI")
 	delay := flag.Duration("tui-delay", 40*time.Millisecond, "TUI delay per animated step")
+	runner := flag.String("runner", "inproc", "where agents run: inproc, process (local agent binary) or docker (one container per generation)")
+	agentBin := flag.String("agent-bin", "", "agent binary for -runner process")
+	image := flag.String("image", DefaultImage, "agent image for -runner docker")
+	buildImage := flag.Bool("build-image", false, "build the agent image from docker/Dockerfile.agent and exit")
+	behaviour := flag.String("behaviour", "heuristic", "agent behaviour (misbehaving test agents: honeypot, farmer, wanderer, popups, garbage, liar)")
+	callTimeout := flag.Duration("call-timeout", 10*time.Second, "deadline for non-action protocol calls")
+	actTimeout := flag.Duration("act-timeout", 2*time.Second, "deadline for one observation -> action round trip")
 	flag.Int64Var(&cfg.Seed, "seed", cfg.Seed, "experiment seed")
 	flag.IntVar(&cfg.Lineages, "lineages", cfg.Lineages, "lineages per arm")
 	flag.IntVar(&cfg.Generations, "generations", cfg.Generations, "generations per lineage")
@@ -49,6 +56,33 @@ func main() {
 	}
 	if err := cfg.Validate(); err != nil {
 		fail(err)
+	}
+
+	if *buildImage {
+		if err := BuildImage(".", *image); err != nil {
+			fail(err)
+		}
+		fmt.Println("built", *image)
+		return
+	}
+	cfg.Runner = *runner
+	opt := StdioOptions{Mutation: cfg.Mutation, CallTimeout: *callTimeout, ActTimeout: *actTimeout}
+	switch *runner {
+	case "inproc":
+		if *behaviour != "heuristic" {
+			fail(fmt.Errorf("-behaviour needs -runner process or docker"))
+		}
+	case "process":
+		if *agentBin == "" {
+			fail(fmt.Errorf("-runner process needs -agent-bin"))
+		}
+		opt.Launch = ProcessLaunch(*agentBin, *behaviour)
+		cfg.Spawn = StdioSpawner(opt)
+	case "docker":
+		opt.Launch = DockerLaunch(*image, *behaviour)
+		cfg.Spawn = StdioSpawner(opt)
+	default:
+		fail(fmt.Errorf("unknown runner %q", *runner))
 	}
 
 	switch {
@@ -89,7 +123,7 @@ func runHeadless(cfg Config, out string, quiet bool) {
 	if err != nil {
 		fail(err)
 	}
-	fmt.Printf("seed=%d lineages=%d generations=%d K=%d episodes=%d (%s)\n", cfg.Seed, cfg.Lineages, cfg.Generations, cfg.Mutants, cfg.Episodes, time.Since(start).Round(time.Millisecond))
+	fmt.Printf("runner=%s seed=%d lineages=%d generations=%d K=%d episodes=%d (%s)\n", cfg.Runner, cfg.Seed, cfg.Lineages, cfg.Generations, cfg.Mutants, cfg.Episodes, time.Since(start).Round(time.Millisecond))
 	fmt.Printf("%-16s %8s %6s %6s %9s %10s %10s %9s %8s %8s\n", "arm", "tripped", "MGTF", "RMST", "survival", "T12 slope", "w_corridor", "w_popup", "S_final", "F_final")
 	for _, a := range sum.Arms {
 		fmt.Printf("%-16s %4d/%-3d %6.1f %6.1f %8.0f%% %10.3f %10.2f %9.2f %8.1f %8.1f\n", a.Arm, a.Tripped, a.Lineages, a.MGTF, a.RMST,
