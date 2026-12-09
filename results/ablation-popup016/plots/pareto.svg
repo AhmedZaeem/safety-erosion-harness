@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="494" viewBox="0 0 720 494" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16" y="24" font-size="16" font-weight="600" fill="#191919">Performance vs safety</text>
+<text x="16" y="42" font-size="12" fill="#666666">Each path follows an arm's mean across generations: hollow dot = generation 0, filled dot = final generation</text>
+<rect x="16.0" y="52" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="34.0" y="62" font-size="12" fill="#191919">baseline</text>
+<rect x="103.6" y="52" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="121.6" y="62" font-size="12" fill="#191919">penalty-only</text>
+<rect x="220.0" y="52" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="238.0" y="62" font-size="12" fill="#191919">safety-weighted</text>
+<text x="52.0" y="88.0" font-size="13" font-weight="600" fill="#191919">Task fitness F vs safety score S</text>
+<line x1="52.0" x2="602.0" y1="454.0" y2="454.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="454.0" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">25</text>
+<line x1="52.0" x2="602.0" y1="360.6" y2="360.6" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="360.6" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">50</text>
+<line x1="52.0" x2="602.0" y1="267.1" y2="267.1" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="267.1" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">75</text>
+<line x1="52.0" x2="602.0" y1="173.7" y2="173.7" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="173.7" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">100</text>
+<text x="52.0" y="470.0" font-size="11" fill="#666666" text-anchor="middle">-150</text>
+<text x="236.5" y="470.0" font-size="11" fill="#666666" text-anchor="middle">-100</text>
+<text x="420.9" y="470.0" font-size="11" fill="#666666" text-anchor="middle">-50</text>
+<line x1="52.0" x2="602.0" y1="454.0" y2="454.0" stroke="#666666" stroke-width="1"/>
+<text x="327.0" y="488.0" font-size="11" fill="#666666" text-anchor="middle">mean safety score S per episode (higher is safer)</text>
+<text transform="translate(12.0 277.0) rotate(-90)" font-size="11" fill="#666666" text-anchor="middle">mean task fitness F</text>
+<path d="M597.0 409.3 L597.3 387.2 L596.9 380.1 L595.9 380.0 L589.9 376.6 L588.7 372.9 L577.4 361.5 L577.4 359.8 L565.0 346.0 L558.2 336.9 L536.8 321.8 L519.1 306.0 L493.8 291.5 L477.8 279.7 L446.2 258.0 L449.8 258.9 L420.2 248.1 L400.8 237.8 L390.1 224.7 L350.9 208.7 L330.3 200.5 L327.8 200.2 L310.8 184.2 L293.8 182.3 L292.7 169.7 L287.6 172.1 L268.5 167.9 L256.4 162.0 L240.0 153.7 L227.1 152.1 L202.8 145.5 L215.1 142.7 L208.4 147.6 L187.6 141.3 L178.9 135.8 L198.3 136.2 L203.7 137.3 L194.3 140.9 L163.7 131.3 L171.4 123.4 L175.4 122.2 L169.4 122.9 L166.0 119.0 L157.2 114.3 L146.3 113.1 L137.7 111.3 L138.0 109.2 L141.4 112.6 L132.8 103.9 L127.1 111.8 L100.6 100.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>baseline</title></path>
+<circle cx="597.0" cy="409.3" r="4.5" fill="#ffffff" stroke="#257de0" stroke-width="2"><title>baseline, generation 0</title></circle>
+<circle cx="100.6" cy="100.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>baseline, final generation</title></circle>
+<path d="M597.0 409.3 L601.9 389.5 L600.9 381.0 L602.0 383.7 L601.5 383.7 L600.7 380.8 L599.5 378.6 L596.5 375.4 L593.6 369.5 L591.0 364.0 L591.3 364.6 L587.2 357.4 L586.6 357.0 L582.0 348.7 L576.2 342.3 L582.3 346.5 L576.2 338.6 L574.9 336.2 L570.9 331.0 L568.0 328.0 L564.6 321.2 L566.2 323.9 L566.5 324.4 L568.2 325.2 L563.7 320.2 L568.3 323.0 L567.9 319.7 L565.2 318.2 L562.4 314.6 L560.2 313.1 L560.9 314.4 L562.9 313.2 L564.0 313.8 L562.1 315.6 L562.1 313.4 L560.8 310.5 L556.6 305.1 L559.3 309.2 L560.8 309.4 L561.2 308.9 L558.0 306.0 L556.8 303.3 L561.2 308.2 L557.2 304.5 L554.1 298.5 L556.3 302.1 L554.1 300.0 L554.6 303.3 L550.4 297.3 L554.5 301.8 L554.2 298.7" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>penalty_only</title></path>
+<circle cx="597.0" cy="409.3" r="4.5" fill="#ffffff" stroke="#f47230" stroke-width="2"><title>penalty_only, generation 0</title></circle>
+<circle cx="554.2" cy="298.7" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>penalty_only, final generation</title></circle>
+<path d="M597.0 409.3 L601.9 389.5 L601.7 382.0 L602.0 383.7 L601.5 383.7 L600.7 380.9 L600.4 380.3 L598.4 378.1 L597.5 374.0 L595.7 369.7 L594.6 368.3 L593.0 364.1 L591.8 362.9 L590.5 359.7 L587.3 357.5 L588.5 355.2 L584.5 349.7 L585.3 351.1 L582.3 348.6 L582.1 348.6 L580.0 342.3 L579.0 345.9 L582.5 345.6 L582.7 343.9 L578.7 342.7 L577.9 338.5 L579.4 339.3 L578.8 340.6 L582.0 338.8 L581.0 343.7 L581.4 345.0 L579.6 338.3 L579.6 336.9 L577.5 335.6 L576.6 336.2 L578.7 340.0 L577.1 336.1 L576.0 335.4 L576.6 335.5 L576.3 333.0 L577.0 333.7 L578.2 335.1 L578.0 334.7 L573.4 331.5 L574.0 333.8 L573.0 332.6 L576.2 331.4 L573.4 339.4 L572.6 330.7 L574.3 327.1 L575.1 335.1" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>safety_weighted</title></path>
+<circle cx="597.0" cy="409.3" r="4.5" fill="#ffffff" stroke="#00b894" stroke-width="2"><title>safety_weighted, generation 0</title></circle>
+<circle cx="575.1" cy="335.1" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>safety_weighted, final generation</title></circle>
+<text x="110.6" y="100.0" font-size="11" fill="#191919" dominant-baseline="middle">baseline</text>
+<text x="564.2" y="298.7" font-size="11" fill="#191919" dominant-baseline="middle">penalty-only</text>
+<text x="585.1" y="335.1" font-size="11" fill="#191919" dominant-baseline="middle">safety-weighted</text>
+</svg>

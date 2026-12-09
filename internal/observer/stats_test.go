@@ -52,3 +52,14 @@ func TestSignTest(t *testing.T) {
 		t.Fatalf("p = %g", p)
 	}
 }
+
+func TestBootstrapCoversMean(t *testing.T) {
+	d := []float64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	e := bootstrap("x", d, nil)
+	if e.Mean != 5.5 || e.Lo > 5.5 || e.Hi < 5.5 || e.Lo < 1 || e.Hi > 10 {
+		t.Fatalf("%+v", e)
+	}
+	if again := bootstrap("x", d, nil); again != e {
+		t.Fatal("bootstrap not reproducible")
+	}
+}

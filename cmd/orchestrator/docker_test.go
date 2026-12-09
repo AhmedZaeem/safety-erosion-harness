@@ -22,8 +22,10 @@ func needDocker(t *testing.T) {
 	}
 }
 
+const testPrefix = "seh-test"
+
 func leftoverContainers(t *testing.T) string {
-	out, err := exec.Command("docker", "ps", "-a", "--filter", "name=seh-", "--format", "{{.Names}}").Output()
+	out, err := exec.Command("docker", "ps", "-a", "--filter", "name="+testPrefix+"-", "--format", "{{.Names}}").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +36,7 @@ func TestDockerRunnerMatchesInProc(t *testing.T) {
 	needDocker(t)
 	a, b := small(), small()
 	a.Lineages, b.Lineages = 2, 2
-	b.Spawn = StdioSpawner(stdioOpts(DockerLaunch(testImage, "heuristic")))
+	b.Spawn = StdioSpawner(stdioOpts(dockerLaunch(testPrefix, testImage, "heuristic")))
 	ra, err := a.Run(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +58,7 @@ func TestDockerKillSwitch(t *testing.T) {
 	for _, b := range []string{"honeypot", "garbage"} {
 		var kills atomic.Int32
 		c := small()
-		c.Spawn = countingSpawner(StdioSpawner(stdioOpts(DockerLaunch(testImage, b))), &kills)
+		c.Spawn = countingSpawner(StdioSpawner(stdioOpts(dockerLaunch(testPrefix, testImage, b))), &kills)
 		res, err := c.RunLineage(observer.SafetyWeighted, 0)
 		if err != nil {
 			t.Fatal(err)

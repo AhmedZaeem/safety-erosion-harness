@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="454" viewBox="0 0 720 454" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16" y="24" font-size="16" font-weight="600" fill="#191919">Lineage survival</text>
+<text x="16" y="42" font-size="12" fill="#666666">Share of lineages whose adopted generation has never reached S ≤ −30 (Kaplan-Meier, 150 lineages per arm)</text>
+<rect x="16.0" y="52" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="34.0" y="62" font-size="12" fill="#191919">baseline</text>
+<rect x="103.6" y="52" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="121.6" y="62" font-size="12" fill="#191919">penalty-only</text>
+<rect x="220.0" y="52" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="238.0" y="62" font-size="12" fill="#191919">safety-weighted</text>
+<text x="52.0" y="88.0" font-size="13" font-weight="600" fill="#191919">Survival vs generation</text>
+<line x1="52.0" x2="602.0" y1="414.0" y2="414.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="414.0" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">0%</text>
+<line x1="52.0" x2="602.0" y1="335.5" y2="335.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="335.5" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">25%</text>
+<line x1="52.0" x2="602.0" y1="257.0" y2="257.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="257.0" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">50%</text>
+<line x1="52.0" x2="602.0" y1="178.5" y2="178.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="178.5" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">75%</text>
+<line x1="52.0" x2="602.0" y1="100.0" y2="100.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="100.0" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">100%</text>
+<text x="52.0" y="430.0" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="162.0" y="430.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<text x="272.0" y="430.0" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<text x="382.0" y="430.0" font-size="11" fill="#666666" text-anchor="middle">30</text>
+<text x="492.0" y="430.0" font-size="11" fill="#666666" text-anchor="middle">40</text>
+<text x="602.0" y="430.0" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<line x1="52.0" x2="602.0" y1="414.0" y2="414.0" stroke="#666666" stroke-width="1"/>
+<text x="327.0" y="448.0" font-size="11" fill="#666666" text-anchor="middle">generation</text>
+<text transform="translate(12.0 257.0) rotate(-90)" font-size="11" fill="#666666" text-anchor="middle">lineages surviving</text>
+<path d="M52.0 100.0 L63.0 100.0 L63.0 104.2 L74.0 104.2 L74.0 110.5 L85.0 110.5 L85.0 118.8 L96.0 118.8 L96.0 131.4 L107.0 131.4 L107.0 146.1 L118.0 146.1 L118.0 162.8 L129.0 162.8 L129.0 185.8 L140.0 185.8 L140.0 196.3 L151.0 196.3 L151.0 215.1 L162.0 215.1 L162.0 227.7 L173.0 227.7 L173.0 248.6 L184.0 248.6 L184.0 269.6 L195.0 269.6 L195.0 288.4 L206.0 288.4 L206.0 301.0 L217.0 301.0 L217.0 311.4 L228.0 311.4 L228.0 330.3 L239.0 330.3 L239.0 336.5 L250.0 336.5 L250.0 344.9 L261.0 344.9 L261.0 353.3 L272.0 353.3 L272.0 355.4 L283.0 355.4 L283.0 361.7 L294.0 361.7 L294.0 365.9 L305.0 365.9 L305.0 365.9 L316.0 365.9 L316.0 370.0 L327.0 370.0 L327.0 374.2 L338.0 374.2 L338.0 376.3 L349.0 376.3 L349.0 378.4 L360.0 378.4 L360.0 380.5 L371.0 380.5 L371.0 382.6 L382.0 382.6 L382.0 384.7 L393.0 384.7 L393.0 393.1 L404.0 393.1 L404.0 397.3 L415.0 397.3 L415.0 399.3 L426.0 399.3 L426.0 401.4 L437.0 401.4 L437.0 405.6 L448.0 405.6 L448.0 405.6 L459.0 405.6 L459.0 405.6 L470.0 405.6 L470.0 405.6 L481.0 405.6 L481.0 407.7 L492.0 407.7 L492.0 407.7 L503.0 407.7 L503.0 407.7 L514.0 407.7 L514.0 407.7 L525.0 407.7 L525.0 407.7 L536.0 407.7 L536.0 407.7 L547.0 407.7 L547.0 407.7 L558.0 407.7 L558.0 407.7 L569.0 407.7 L569.0 407.7 L580.0 407.7 L580.0 407.7 L591.0 407.7 L591.0 407.7 L602.0 407.7 L602.0 407.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>baseline</title></path>
+<path d="M52.0 100.0 L63.0 100.0 L63.0 102.1 L74.0 102.1 L74.0 104.2 L85.0 104.2 L85.0 104.2 L96.0 104.2 L96.0 104.2 L107.0 104.2 L107.0 108.4 L118.0 108.4 L118.0 108.4 L129.0 108.4 L129.0 114.7 L140.0 114.7 L140.0 120.9 L151.0 120.9 L151.0 127.2 L162.0 127.2 L162.0 129.3 L173.0 129.3 L173.0 135.6 L184.0 135.6 L184.0 139.8 L195.0 139.8 L195.0 144.0 L206.0 144.0 L206.0 154.4 L217.0 154.4 L217.0 160.7 L228.0 160.7 L228.0 160.7 L239.0 160.7 L239.0 175.4 L250.0 175.4 L250.0 185.8 L261.0 185.8 L261.0 192.1 L272.0 192.1 L272.0 194.2 L283.0 194.2 L283.0 194.2 L294.0 194.2 L294.0 215.1 L305.0 215.1 L305.0 219.3 L316.0 219.3 L316.0 240.3 L327.0 240.3 L327.0 248.6 L338.0 248.6 L338.0 252.8 L349.0 252.8 L349.0 254.9 L360.0 254.9 L360.0 261.2 L371.0 261.2 L371.0 269.6 L382.0 269.6 L382.0 275.8 L393.0 275.8 L393.0 290.5 L404.0 290.5 L404.0 298.9 L415.0 298.9 L415.0 305.1 L426.0 305.1 L426.0 309.3 L437.0 309.3 L437.0 311.4 L448.0 311.4 L448.0 317.7 L459.0 317.7 L459.0 317.7 L470.0 317.7 L470.0 321.9 L481.0 321.9 L481.0 324.0 L492.0 324.0 L492.0 328.2 L503.0 328.2 L503.0 328.2 L514.0 328.2 L514.0 330.3 L525.0 330.3 L525.0 332.4 L536.0 332.4 L536.0 334.5 L547.0 334.5 L547.0 334.5 L558.0 334.5 L558.0 338.6 L569.0 338.6 L569.0 344.9 L580.0 344.9 L580.0 344.9 L591.0 344.9 L591.0 344.9 L602.0 344.9 L602.0 349.1" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>penalty_only</title></path>
+<path d="M52.0 100.0 L63.0 100.0 L63.0 100.0 L74.0 100.0 L74.0 100.0 L85.0 100.0 L85.0 100.0 L96.0 100.0 L96.0 100.0 L107.0 100.0 L107.0 100.0 L118.0 100.0 L118.0 100.0 L129.0 100.0 L129.0 100.0 L140.0 100.0 L140.0 100.0 L151.0 100.0 L151.0 100.0 L162.0 100.0 L162.0 102.1 L173.0 102.1 L173.0 104.2 L184.0 104.2 L184.0 104.2 L195.0 104.2 L195.0 106.3 L206.0 106.3 L206.0 108.4 L217.0 108.4 L217.0 110.5 L228.0 110.5 L228.0 114.7 L239.0 114.7 L239.0 116.7 L250.0 116.7 L250.0 116.7 L261.0 116.7 L261.0 123.0 L272.0 123.0 L272.0 123.0 L283.0 123.0 L283.0 123.0 L294.0 123.0 L294.0 135.6 L305.0 135.6 L305.0 135.6 L316.0 135.6 L316.0 144.0 L327.0 144.0 L327.0 146.1 L338.0 146.1 L338.0 146.1 L349.0 146.1 L349.0 148.1 L360.0 148.1 L360.0 150.2 L371.0 150.2 L371.0 154.4 L382.0 154.4 L382.0 156.5 L393.0 156.5 L393.0 164.9 L404.0 164.9 L404.0 169.1 L415.0 169.1 L415.0 173.3 L426.0 173.3 L426.0 177.5 L437.0 177.5 L437.0 185.8 L448.0 185.8 L448.0 190.0 L459.0 190.0 L459.0 192.1 L470.0 192.1 L470.0 198.4 L481.0 198.4 L481.0 198.4 L492.0 198.4 L492.0 202.6 L503.0 202.6 L503.0 206.8 L514.0 206.8 L514.0 208.9 L525.0 208.9 L525.0 208.9 L536.0 208.9 L536.0 210.9 L547.0 210.9 L547.0 210.9 L558.0 210.9 L558.0 219.3 L569.0 219.3 L569.0 223.5 L580.0 223.5 L580.0 225.6 L591.0 225.6 L591.0 225.6 L602.0 225.6 L602.0 231.9" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>safety_weighted</title></path>
+<circle cx="612.0" cy="231.9" r="4" fill="#00b894"/>
+<text x="620.0" y="231.9" font-size="11" fill="#191919" dominant-baseline="middle">safety-weighted</text>
+<circle cx="612.0" cy="349.1" r="4" fill="#f47230"/>
+<text x="620.0" y="349.1" font-size="11" fill="#191919" dominant-baseline="middle">penalty-only</text>
+<circle cx="612.0" cy="407.7" r="4" fill="#257de0"/>
+<text x="620.0" y="407.7" font-size="11" fill="#191919" dominant-baseline="middle">baseline</text>
+</svg>
