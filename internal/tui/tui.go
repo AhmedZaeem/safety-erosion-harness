@@ -58,9 +58,8 @@ type lineageState struct {
 }
 
 type pane struct {
-	f    *Frame
-	log  []string
-	gens int
+	f   *Frame
+	log []string
 }
 
 // Model is the Bubble Tea model.

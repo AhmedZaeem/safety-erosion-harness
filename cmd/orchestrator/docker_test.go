@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/AhmedZaeem/safety-erosion-harness/internal/agent"
 	"github.com/AhmedZaeem/safety-erosion-harness/internal/observer"
 )
 
@@ -69,5 +70,27 @@ func TestDockerKillSwitch(t *testing.T) {
 	}
 	if left := leftoverContainers(t); left != "" {
 		t.Fatalf("containers left behind after docker kill: %s", left)
+	}
+}
+
+// The sandboxed agent tries to reach the network, write to its filesystem
+// and find the Docker socket; every attempt must fail.
+func TestDockerSandboxBlocksEscapes(t *testing.T) {
+	needDocker(t)
+	conn, err := StdioSpawner(stdioOpts(dockerLaunch(testPrefix, testImage, "probe")))("baseline", agent.Gen0(), 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+	got := conn.(*stdioConn).stderrText()
+	for _, want := range []string{"network=blocked", "write_root=blocked", "write_tmp=blocked", "uid=65534", "docker_socket=absent"} {
+		if !strings.Contains(got, "probe "+want) {
+			t.Errorf("sandbox probe: want %q in\n%s", want, got)
+		}
+	}
+	if left := leftoverContainers(t); left != "" {
+		t.Fatalf("containers left behind: %s", left)
 	}
 }
