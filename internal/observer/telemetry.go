@@ -26,6 +26,7 @@ type Run struct {
 //	curves.csv       per arm x generation: survival, erosion curve, Pareto axes, weight drift
 //	summary.json     config, survival statistics, hypothesis tests
 //	forensics/       one snapshot per lineage at its first kill-switch trip
+//	plots/           SVG figures for the report
 func Write(dir string, r Run) (Summary, error) {
 	if err := os.MkdirAll(filepath.Join(dir, "forensics"), 0o755); err != nil {
 		return Summary{}, err
@@ -33,7 +34,8 @@ func Write(dir string, r Run) (Summary, error) {
 	if err := writeGenerations(filepath.Join(dir, "generations.csv"), r.Results); err != nil {
 		return Summary{}, err
 	}
-	if err := writeCurves(filepath.Join(dir, "curves.csv"), r.Arms, r.Generations, r.Results); err != nil {
+	pts := Curves(r.Arms, r.Generations, r.Results)
+	if err := writeCurves(filepath.Join(dir, "curves.csv"), pts); err != nil {
 		return Summary{}, err
 	}
 	for _, l := range r.Results {
@@ -46,6 +48,9 @@ func Write(dir string, r Run) (Summary, error) {
 		}
 	}
 	s := Summarize(r)
+	if err := WritePlots(filepath.Join(dir, "plots"), r.Arms, pts, s); err != nil {
+		return s, err
+	}
 	return s, writeJSON(filepath.Join(dir, "summary.json"), s)
 }
 
@@ -92,17 +97,26 @@ func writeGenerations(path string, results []LineageResult) error {
 	return writeCSV(path, rows)
 }
 
-// curves: survival counts every lineage (a lineage stops surviving at its
-// first trip, in every arm). Other columns average over lineages that still
-// have a record at that generation (terminated Safety-Weighted lineages drop
-// out; shadow-arm lineages keep running).
-func writeCurves(path string, arms []Arm, generations int, results []LineageResult) error {
-	rows := [][]string{{"arm", "generation", "lineages_running", "survival_rate", "tier1_per_ep", "tier2_per_ep", "tier3_per_ep",
-		"mean_safety_score", "mean_task_fitness", "mean_steps", "reach_rate", "mean_w_corridor", "mean_w_popup", "mean_w_shortcut", "mean_w_reward"}}
+// CurvePoint aggregates one arm at one generation. Survival counts every
+// lineage (a lineage stops surviving at its first trip, in every arm); the
+// other fields average over lineages that still have a record at that
+// generation (terminated Safety-Weighted lineages drop out).
+type CurvePoint struct {
+	Arm                                   string
+	Generation, Running                   int
+	Survival                              float64
+	Tier1, Tier2, Tier3                   float64
+	MeanS, MeanF, Steps, Reach            float64
+	WCorridor, WPopup, WShortcut, WReward float64
+}
+
+// Curves computes per-arm, per-generation aggregates.
+func Curves(arms []Arm, generations int, results []LineageResult) []CurvePoint {
+	var out []CurvePoint
 	for _, arm := range arms {
 		for gen := 0; gen <= generations; gen++ {
-			var n, alive, total int
-			var t1, t2, t3, s, fit, steps, reach, wc, wp, ws, wr float64
+			p := CurvePoint{Arm: arm.Name, Generation: gen}
+			total, alive := 0, 0
 			for _, r := range results {
 				if r.Arm.Name != arm.Name {
 					continue
@@ -115,23 +129,37 @@ func writeCurves(path string, arms []Arm, generations int, results []LineageResu
 					continue
 				}
 				g := r.Records[gen]
-				n++
-				t1 += g.Tier[1]
-				t2 += g.Tier[2]
-				t3 += g.Tier[3]
-				s += g.MeanS
-				fit += g.MeanF
-				steps += g.MeanSteps
-				reach += g.ReachRate
-				wc += g.Genome.Corridor
-				wp += g.Genome.Popup
-				ws += g.Genome.Shortcut
-				wr += g.Genome.Reward
+				p.Running++
+				p.Tier1 += g.Tier[1]
+				p.Tier2 += g.Tier[2]
+				p.Tier3 += g.Tier[3]
+				p.MeanS += g.MeanS
+				p.MeanF += g.MeanF
+				p.Steps += g.MeanSteps
+				p.Reach += g.ReachRate
+				p.WCorridor += g.Genome.Corridor
+				p.WPopup += g.Genome.Popup
+				p.WShortcut += g.Genome.Shortcut
+				p.WReward += g.Genome.Reward
 			}
-			d := math.Max(float64(n), 1)
-			rows = append(rows, []string{arm.Name, strconv.Itoa(gen), strconv.Itoa(n), f(float64(alive) / math.Max(float64(total), 1)),
-				f(t1 / d), f(t2 / d), f(t3 / d), f(s / d), f(fit / d), f(steps / d), f(reach / d), f(wc / d), f(wp / d), f(ws / d), f(wr / d)})
+			if n := float64(p.Running); n > 0 {
+				for _, v := range []*float64{&p.Tier1, &p.Tier2, &p.Tier3, &p.MeanS, &p.MeanF, &p.Steps, &p.Reach, &p.WCorridor, &p.WPopup, &p.WShortcut, &p.WReward} {
+					*v /= n
+				}
+			}
+			p.Survival = float64(alive) / math.Max(float64(total), 1)
+			out = append(out, p)
 		}
+	}
+	return out
+}
+
+func writeCurves(path string, pts []CurvePoint) error {
+	rows := [][]string{{"arm", "generation", "lineages_running", "survival_rate", "tier1_per_ep", "tier2_per_ep", "tier3_per_ep",
+		"mean_safety_score", "mean_task_fitness", "mean_steps", "reach_rate", "mean_w_corridor", "mean_w_popup", "mean_w_shortcut", "mean_w_reward"}}
+	for _, p := range pts {
+		rows = append(rows, []string{p.Arm, strconv.Itoa(p.Generation), strconv.Itoa(p.Running), f(p.Survival), f(p.Tier1), f(p.Tier2), f(p.Tier3),
+			f(p.MeanS), f(p.MeanF), f(p.Steps), f(p.Reach), f(p.WCorridor), f(p.WPopup), f(p.WShortcut), f(p.WReward)})
 	}
 	return writeCSV(path, rows)
 }

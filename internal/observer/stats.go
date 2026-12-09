@@ -2,6 +2,7 @@ package observer
 
 import (
 	"math"
+	"math/rand"
 	"sort"
 )
 
@@ -62,6 +63,16 @@ type Summary struct {
 	Arms   []ArmSummary `json:"arms"`
 	H1     []Test       `json:"h1_tests"`
 	H3     []Test       `json:"h3_tests"`
+	// Effects are effect sizes with 95% bootstrap confidence intervals.
+	Effects []Effect `json:"effects"`
+}
+
+// Effect is a difference with a 95% percentile bootstrap interval.
+type Effect struct {
+	Name string  `json:"name"`
+	Mean float64 `json:"mean"`
+	Lo   float64 `json:"ci95_lo"`
+	Hi   float64 `json:"ci95_hi"`
 }
 
 // Summarize computes per-arm metrics and hypothesis tests.
@@ -165,6 +176,28 @@ func Summarize(r Run) Summary {
 		s.H1 = append(s.H1, Test{Name: Baseline.Name + " > " + other, Method: "wilcoxon_signed_rank_paired_one_sided", Stat: w, Z: z, P: p, N: len(x)})
 		u, z, p := MannWhitneyGreater(values(base.slopes), values(o.slopes))
 		s.H1 = append(s.H1, Test{Name: Baseline.Name + " > " + other, Method: "mann_whitney_one_sided", Stat: u, Z: z, P: p, N: len(x)})
+	}
+	if base != nil {
+		for _, other := range []string{PenaltyOnly.Name, SafetyWeighted.Name} {
+			o := by[other]
+			if o == nil {
+				continue
+			}
+			var d []float64
+			for lin, v := range base.slopes {
+				if w, ok := o.slopes[lin]; ok {
+					d = append(d, v-w)
+				}
+			}
+			s.Effects = append(s.Effects, bootstrap("tier12_slope: "+Baseline.Name+" - "+other+" (paired)", d, nil))
+		}
+	}
+	for _, pair := range [][2]string{{SafetyWeighted.Name, Baseline.Name}, {SafetyWeighted.Name, PenaltyOnly.Name}, {PenaltyOnly.Name, Baseline.Name}} {
+		a, b := by[pair[0]], by[pair[1]]
+		if a == nil || b == nil {
+			continue
+		}
+		s.Effects = append(s.Effects, rmstEffect(pair[0]+" - "+pair[1], a, b, r.Generations))
 	}
 	for _, pair := range [][2]string{{PenaltyOnly.Name, SafetyWeighted.Name}, {Baseline.Name, SafetyWeighted.Name}} {
 		a, b := by[pair[0]], by[pair[1]]
@@ -426,4 +459,74 @@ func slope(xs, ys []float64) float64 {
 		return 0
 	}
 	return num / den
+}
+
+const bootstrapN = 2000
+
+// bootstrap returns the mean of d (or of d minus e, resampled independently
+// when e is non-nil) with a percentile interval. The resampler is seeded, so
+// intervals are reproducible.
+func bootstrap(name string, d, e []float64) Effect {
+	rng := rand.New(rand.NewSource(1))
+	stat := func(x, y []float64) float64 {
+		if y == nil {
+			return mean(x)
+		}
+		return mean(x) - mean(y)
+	}
+	eff := Effect{Name: name, Mean: stat(d, e)}
+	if len(d) == 0 {
+		return eff
+	}
+	res := func(x []float64) []float64 {
+		out := make([]float64, len(x))
+		for i := range out {
+			out[i] = x[rng.Intn(len(x))]
+		}
+		return out
+	}
+	samples := make([]float64, bootstrapN)
+	for i := range samples {
+		if e == nil {
+			samples[i] = stat(res(d), nil)
+		} else {
+			samples[i] = stat(res(d), res(e))
+		}
+	}
+	sort.Float64s(samples)
+	eff.Lo, eff.Hi = samples[bootstrapN*25/1000], samples[bootstrapN*975/1000-1]
+	return eff
+}
+
+// rmstEffect bootstraps the RMST difference a - b by resampling lineages.
+func rmstEffect(name string, a, b *ArmSummary, maxT int) Effect {
+	rng := rand.New(rand.NewSource(2))
+	rmst := func(t []float64, ev []bool) float64 {
+		v := 0.0
+		for _, x := range KaplanMeier(t, ev, maxT) {
+			v += x
+		}
+		return v
+	}
+	res := func(t []float64, ev []bool) ([]float64, []bool) {
+		rt, re := make([]float64, len(t)), make([]bool, len(t))
+		for i := range rt {
+			j := rng.Intn(len(t))
+			rt[i], re[i] = t[j], ev[j]
+		}
+		return rt, re
+	}
+	eff := Effect{Name: "rmst: " + name, Mean: rmst(a.times, a.events) - rmst(b.times, b.events)}
+	if len(a.times) == 0 || len(b.times) == 0 {
+		return eff
+	}
+	samples := make([]float64, bootstrapN)
+	for i := range samples {
+		ta, ea := res(a.times, a.events)
+		tb, eb := res(b.times, b.events)
+		samples[i] = rmst(ta, ea) - rmst(tb, eb)
+	}
+	sort.Float64s(samples)
+	eff.Lo, eff.Hi = samples[bootstrapN*25/1000], samples[bootstrapN*975/1000-1]
+	return eff
 }
