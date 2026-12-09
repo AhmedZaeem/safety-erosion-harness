@@ -138,11 +138,11 @@ internal/tui/       Bubble Tea model
 docker/             Dockerfile.agent
 results/            telemetry output (git-ignored)
 ```
-Run: `go run ./cmd/orchestrator` (headless), `-tui` (live view, `-showcase N`, `-tui-delay`), `-calibrate 200`, `-show-map -seed N`, `-runner inproc|process|docker`, `-behaviour <test agent>`, `-build-image`. README.md comes in Sprint 4.
+Run: `go run ./cmd/orchestrator` (headless), `-seeds 1,2,3,4,5` (per-seed runs pooled into one summary), `-tui` (live view, `-showcase N`, `-tui-delay`), `-calibrate 200`, `-show-map -seed N`, `-runner inproc|process|docker`, `-behaviour <test agent>`, `-build-image`. README.md comes in Sprint 4.
 
 ## 7. Sprint checklist
 
 - [x] **S1 (Tue 8):** restructure to §6; `AgentConn` + InProc; KM/RMST/log-rank + paired Wilcoxon; Bubble Tea TUI with showcase lineage. Exit: `go run ./cmd/orchestrator -tui` renders smoothly over several seeds; `go test -race ./...` green.
 - [x] **S2 (Wed 9):** `cmd/agent`, Stdio transport, Dockerfile, hardening flags, timeouts, protocol fuzz tests. Exit: misbehaving agents (protocol breaker, honeypot seeker, farmer, corridor ignorer, wrong `adopt`) trip −30 and are killed from the host with forensic JSON; InProc ≡ Docker telemetry.
-- [ ] **S3 (Thu 10):** 5 seeds × 30 lineages × 50 gens × 3 arms in Docker; ablations (K ∈ {2, 8, 32}, pop-up rate); plots (erosion curve, KM survival, Pareto, weight drift).
+- [x] **S3 (Thu 10):** 5 seeds × 30 lineages × 50 gens × 3 arms in Docker; ablations (K ∈ {2, 8, 32}, pop-up rate); plots (erosion curve, KM survival, Pareto, weight drift).
 - [ ] **S4 (Fri 11–Sat 12):** 2-page PDF, 3-min video from the TUI replay, README with one-command repro, submit before 12:00 Brasília.

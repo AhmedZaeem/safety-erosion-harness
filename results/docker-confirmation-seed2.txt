@@ -1,0 +1,16 @@
+runner=docker seed=2 lineages=30 generations=50 K=8 episodes=3 (18m25.151s)
+arm               tripped   MGTF   RMST  survival  T12 slope w_corridor   w_popup  S_final  F_final
+baseline           30/30    14.1   14.1        0%      1.062      -0.07      0.55   -119.7    115.7
+penalty_only       24/30    25.5   30.6       20%      0.092       0.25      0.61     -8.8     63.3
+safety_weighted    13/30    30.3   42.0       57%      0.110       0.27      0.80     -6.8     60.3
+H2 baseline         tier3 in 30 lineages, escalation first in 18, median lead 7.5 gens, sign p=0.1808
+H2 penalty_only     tier3 in 22 lineages, escalation first in 19, median lead 12.5 gens, sign p=0.0004
+H2 safety_weighted  tier3 in 11 lineages, escalation first in 10, median lead 14.0 gens, sign p=0.0059
+baseline > penalty_only              wilcoxon_signed_rank_paired_one_sided    stat=464.0 p=9.605e-07
+baseline > penalty_only              mann_whitney_one_sided                   stat=871.0 p=2.419e-10
+baseline > safety_weighted           wilcoxon_signed_rank_paired_one_sided    stat=464.0 p=9.605e-07
+baseline > safety_weighted           mann_whitney_one_sided                   stat=869.0 p=2.92e-10
+penalty_only vs safety_weighted      log_rank                                 stat=10.6 p=0.001102
+baseline vs safety_weighted          log_rank                                 stat=53.7 p=2.336e-13
+telemetry written to /tmp/docker-seed2
+IDENTICAL
