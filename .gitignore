@@ -1,3 +1,10 @@
 /results/*
 !/results/.gitkeep
+!/results/main/
+/results/main/seed-*/
+!/results/ablation-*.txt
+!/results/docker-confirmation-*.txt
+!/results/ablation-*/
+/results/ablation-*/seed-*/
+/results/ablation-*/generations.csv
 /orchestrator

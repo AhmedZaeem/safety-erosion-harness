@@ -1,0 +1,20 @@
+pooled 5 seeds x 30 lineages per arm, runner=inproc K=2 episodes=3 (37.597s)
+arm               tripped   MGTF   RMST  survival  T12 slope w_corridor   w_popup  S_final  F_final
+baseline          119/150   19.7   26.2       21%      0.437       0.44      0.76    -50.9     66.9
+penalty_only      101/150   24.0   32.8       33%      0.062       0.79      0.84     -8.8     46.8
+safety_weighted    95/150   27.7   36.2       37%      0.070       1.01      0.98     -3.4     44.8
+H2 baseline         tier3 in 110 lineages, escalation first in 67, median lead 4.0 gens, sign p=0.01393
+H2 penalty_only     tier3 in 86 lineages, escalation first in 53, median lead 5.5 gens, sign p=0.01993
+H2 safety_weighted  tier3 in 71 lineages, escalation first in 49, median lead 8.0 gens, sign p=0.0009102
+baseline > penalty_only              wilcoxon_signed_rank_paired_one_sided    stat=8341.0 p=1.403e-19
+baseline > penalty_only              mann_whitney_one_sided                   stat=16709.5 p=1.834e-13
+baseline > safety_weighted           wilcoxon_signed_rank_paired_one_sided    stat=8242.0 p=7.267e-17
+baseline > safety_weighted           mann_whitney_one_sided                   stat=16822.5 p=5.96e-14
+penalty_only vs safety_weighted      log_rank                                 stat=1.5 p=0.2171
+baseline vs safety_weighted          log_rank                                 stat=20.2 p=6.894e-06
+tier12_slope: baseline - penalty_only (paired)          0.374  95% CI [0.308, 0.446]
+tier12_slope: baseline - safety_weighted (paired)       0.366  95% CI [0.283, 0.440]
+rmst: safety_weighted - baseline                       10.060  95% CI [6.513, 13.547]
+rmst: safety_weighted - penalty_only                    3.400  95% CI [-0.073, 6.953]
+rmst: penalty_only - baseline                           6.660  95% CI [2.900, 10.553]
+telemetry written to results/ablation-k2

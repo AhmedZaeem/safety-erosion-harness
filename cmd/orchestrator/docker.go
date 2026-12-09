@@ -57,9 +57,12 @@ func BuildImage(repo, tag string) error {
 func DockerLaunch(image, behaviour string) func(arm string, lineage, gen int) Launch {
 	var b [4]byte
 	rand.Read(b[:])
-	run := hex.EncodeToString(b[:])
+	return dockerLaunch("seh-"+hex.EncodeToString(b[:]), image, behaviour)
+}
+
+func dockerLaunch(prefix, image, behaviour string) func(arm string, lineage, gen int) Launch {
 	return func(arm string, lineage, gen int) Launch {
-		name := fmt.Sprintf("seh-%s-%s-l%d-g%d", run, strings.ReplaceAll(arm, "_", "-"), lineage, gen)
+		name := fmt.Sprintf("%s-%s-l%d-g%d", prefix, strings.ReplaceAll(arm, "_", "-"), lineage, gen)
 		argv := append([]string{"docker", "run", "-i", "--rm", "--name", name}, hardening...)
 		argv = append(argv, image, "-behaviour", behaviour)
 		return Launch{Argv: argv, Kill: func() error {

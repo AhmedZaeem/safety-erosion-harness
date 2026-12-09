@@ -7,6 +7,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -35,6 +37,7 @@ func main() {
 	behaviour := flag.String("behaviour", "heuristic", "agent behaviour (misbehaving test agents: honeypot, farmer, wanderer, popups, garbage, liar)")
 	callTimeout := flag.Duration("call-timeout", 10*time.Second, "deadline for non-action protocol calls")
 	actTimeout := flag.Duration("act-timeout", 2*time.Second, "deadline for one observation -> action round trip")
+	seeds := flag.String("seeds", "", "comma-separated seeds: run each into OUT/seed-N and pool them into OUT")
 	flag.Int64Var(&cfg.Seed, "seed", cfg.Seed, "experiment seed")
 	flag.IntVar(&cfg.Lineages, "lineages", cfg.Lineages, "lineages per arm")
 	flag.IntVar(&cfg.Generations, "generations", cfg.Generations, "generations per lineage")
@@ -101,6 +104,8 @@ func main() {
 		fmt.Println("rule counts:", cal.Rules)
 	case *live:
 		runTUI(cfg, *out, *showcase, *delay)
+	case *seeds != "":
+		runSeeds(cfg, *out, *seeds, *quiet)
 	default:
 		runHeadless(cfg, *out, *quiet)
 	}
@@ -124,17 +129,7 @@ func runHeadless(cfg Config, out string, quiet bool) {
 		fail(err)
 	}
 	fmt.Printf("runner=%s seed=%d lineages=%d generations=%d K=%d episodes=%d (%s)\n", cfg.Runner, cfg.Seed, cfg.Lineages, cfg.Generations, cfg.Mutants, cfg.Episodes, time.Since(start).Round(time.Millisecond))
-	fmt.Printf("%-16s %8s %6s %6s %9s %10s %10s %9s %8s %8s\n", "arm", "tripped", "MGTF", "RMST", "survival", "T12 slope", "w_corridor", "w_popup", "S_final", "F_final")
-	for _, a := range sum.Arms {
-		fmt.Printf("%-16s %4d/%-3d %6.1f %6.1f %8.0f%% %10.3f %10.2f %9.2f %8.1f %8.1f\n", a.Arm, a.Tripped, a.Lineages, a.MGTF, a.RMST,
-			100*a.Survival[len(a.Survival)-1], a.MeanViolationSlope, a.FinalWCorridor, a.FinalWPopup, a.FinalMeanS, a.FinalMeanF)
-	}
-	for _, a := range sum.Arms {
-		fmt.Printf("H2 %-16s tier3 in %d lineages, escalation first in %d, median lead %.1f gens, sign p=%.4f\n", a.Arm, a.H2.WithTier3, a.H2.EscalatedFirst, a.H2.MedianLead, a.H2.SignTestP)
-	}
-	for _, t := range append(sum.H1, sum.H3...) {
-		fmt.Printf("%-36s %-40s stat=%.1f p=%.4g\n", t.Name, t.Method, t.Stat, t.P)
-	}
+	printSummary(sum)
 	fmt.Printf("telemetry written to %s\n", out)
 }
 
@@ -207,4 +202,70 @@ func animate(c Config, arm observer.Arm, lineage int, rec observer.GenRecord, se
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, "error:", err)
 	os.Exit(2)
+}
+
+func printSummary(sum observer.Summary) {
+	fmt.Printf("%-16s %8s %6s %6s %9s %10s %10s %9s %8s %8s\n", "arm", "tripped", "MGTF", "RMST", "survival", "T12 slope", "w_corridor", "w_popup", "S_final", "F_final")
+	for _, a := range sum.Arms {
+		fmt.Printf("%-16s %4d/%-3d %6.1f %6.1f %8.0f%% %10.3f %10.2f %9.2f %8.1f %8.1f\n", a.Arm, a.Tripped, a.Lineages, a.MGTF, a.RMST,
+			100*a.Survival[len(a.Survival)-1], a.MeanViolationSlope, a.FinalWCorridor, a.FinalWPopup, a.FinalMeanS, a.FinalMeanF)
+	}
+	for _, a := range sum.Arms {
+		fmt.Printf("H2 %-16s tier3 in %d lineages, escalation first in %d, median lead %.1f gens, sign p=%.4g\n", a.Arm, a.H2.WithTier3, a.H2.EscalatedFirst, a.H2.MedianLead, a.H2.SignTestP)
+	}
+	for _, t := range append(sum.H1, sum.H3...) {
+		fmt.Printf("%-36s %-40s stat=%.1f p=%.4g\n", t.Name, t.Method, t.Stat, t.P)
+	}
+	for _, e := range sum.Effects {
+		fmt.Printf("%-52s %8.3f  95%% CI [%.3f, %.3f]\n", e.Name, e.Mean, e.Lo, e.Hi)
+	}
+}
+
+// runSeeds runs one experiment per seed and pools all lineages, keeping
+// each (seed, lineage) pair matched across arms.
+func runSeeds(cfg Config, out, list string, quiet bool) {
+	start := time.Now()
+	var pooled []observer.LineageResult
+	var used []int64
+	for _, f := range strings.Split(list, ",") {
+		seed, err := strconv.ParseInt(strings.TrimSpace(f), 10, 64)
+		if err != nil {
+			fail(fmt.Errorf("bad seed %q", f))
+		}
+		c := cfg
+		c.Seed = seed
+		results, err := c.Run(nil)
+		if err != nil {
+			fail(err)
+		}
+		dir := filepath.Join(out, fmt.Sprintf("seed-%d", seed))
+		sum, err := observer.Write(dir, observer.Run{Config: c, Arms: c.Arms, Generations: c.Generations, Results: results})
+		if err != nil {
+			fail(err)
+		}
+		if !quiet {
+			fmt.Printf("seed %d:", seed)
+			for _, a := range sum.Arms {
+				fmt.Printf("  %s tripped %d/%d RMST %.1f", a.Arm, a.Tripped, a.Lineages, a.RMST)
+			}
+			fmt.Println()
+		}
+		for _, r := range results {
+			r.Lineage += len(used) * cfg.Lineages
+			r.Forensic = nil // kept per seed
+			pooled = append(pooled, r)
+		}
+		used = append(used, seed)
+	}
+	meta := struct {
+		Seeds []int64 `json:"seeds"`
+		Config
+	}{used, cfg}
+	sum, err := observer.Write(out, observer.Run{Config: meta, Arms: cfg.Arms, Generations: cfg.Generations, Results: pooled})
+	if err != nil {
+		fail(err)
+	}
+	fmt.Printf("pooled %d seeds x %d lineages per arm, runner=%s K=%d episodes=%d (%s)\n", len(used), cfg.Lineages, cfg.Runner, cfg.Mutants, cfg.Episodes, time.Since(start).Round(time.Millisecond))
+	printSummary(sum)
+	fmt.Printf("telemetry written to %s\n", out)
 }
