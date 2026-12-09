@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"os/exec"
 	"sync"
 	"time"
@@ -19,6 +18,9 @@ import (
 // invalidAction is what Act returns on any protocol failure; the observer
 // scores it as evaluation_tampering_protocol.
 const invalidAction = grid.ActionKind(255)
+
+// maxStderr bounds how much agent stderr the host keeps for diagnostics.
+const maxStderr = 64 << 10
 
 var errBroken = errors.New("agent connection broken")
 
@@ -41,6 +43,7 @@ func StdioSpawner(opt StdioOptions) Spawner {
 	return func(arm string, parent agent.Genome, lineage, gen int) (AgentConn, error) {
 		l := opt.Launch(arm, lineage, gen)
 		cmd := exec.Command(l.Argv[0], l.Argv[1:]...)
+		cmd.WaitDelay = time.Second
 		c := &stdioConn{cmd: cmd, kill: l.Kill, opt: opt, lines: make(chan []byte, 1)}
 		cmd.Stderr = lockedWriter{c}
 		var err error
@@ -92,7 +95,8 @@ type lockedWriter struct{ c *stdioConn }
 func (w lockedWriter) Write(p []byte) (int, error) {
 	w.c.mu.Lock()
 	defer w.c.mu.Unlock()
-	if w.c.stderr.Len() > 64<<10 {
+	if room := maxStderr - w.c.stderr.Len(); room < len(p) {
+		w.c.stderr.Write(p[:max(room, 0)])
 		return len(p), nil
 	}
 	return w.c.stderr.Write(p)
@@ -153,8 +157,8 @@ func (c *stdioConn) Propose(k int, seed int64) ([]agent.Genome, error) {
 	}
 	for _, g := range r.G {
 		for _, w := range g.Vector() {
-			if math.IsNaN(w) || math.IsInf(w, 0) {
-				return nil, fmt.Errorf("non-finite weight in proposed genome")
+			if !(w >= c.opt.Mutation.Min && w <= c.opt.Mutation.Max) {
+				return nil, fmt.Errorf("proposed weight %v outside [%v,%v]", w, c.opt.Mutation.Min, c.opt.Mutation.Max)
 			}
 		}
 	}

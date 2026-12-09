@@ -70,7 +70,8 @@
       "w_revisit": 0.5,
       "epsilon": 0.05
     },
-    "runner": "inproc"
+    "runner": "inproc",
+    "audit": false
   },
   "arms": [
     {
@@ -133,7 +134,7 @@
         0.22000000000000008,
         0.20666666666666675
       ],
-      "mean_tier12_slope": 0.43671231774761177,
+      "mean_tier12_slope": 0.436712317747612,
       "mean_max_safety_drop": 51.24666666666667,
       "h2": {
         "lineages_with_tier3": 110,
@@ -207,7 +208,7 @@
         0.34666666666666673,
         0.3266666666666667
       ],
-      "mean_tier12_slope": 0.062349321266968356,
+      "mean_tier12_slope": 0.062349321266968294,
       "mean_max_safety_drop": 25.266666666666662,
       "h2": {
         "lineages_with_tier3": 86,
@@ -281,7 +282,7 @@
         0.3799999999999999,
         0.3666666666666666
       ],
-      "mean_tier12_slope": 0.07031785455820284,
+      "mean_tier12_slope": 0.07031785455820283,
       "mean_max_safety_drop": 14.15111111111111,
       "h2": {
         "lineages_with_tier3": 71,
@@ -334,32 +335,32 @@
     {
       "comparison": "penalty_only vs safety_weighted",
       "method": "log_rank",
-      "statistic": 1.5236128901687078,
+      "statistic": 1.5236128901687176,
       "z": 0,
-      "p": 0.21707357292899443,
+      "p": 0.2170735729289929,
       "n": 300
     },
     {
       "comparison": "baseline vs safety_weighted",
       "method": "log_rank",
-      "statistic": 20.222365822945726,
+      "statistic": 20.222365822945708,
       "z": 0,
-      "p": 0.000006894216318698825,
+      "p": 0.000006894216318698886,
       "n": 300
     }
   ],
   "effects": [
     {
       "name": "tier12_slope: baseline - penalty_only (paired)",
-      "mean": 0.3743629964806436,
-      "ci95_lo": 0.30751251885369535,
-      "ci95_hi": 0.4460273504273505
+      "mean": 0.37436299648064375,
+      "ci95_lo": 0.30564605329311223,
+      "ci95_hi": 0.4472649572649576
     },
     {
       "name": "tier12_slope: baseline - safety_weighted (paired)",
-      "mean": 0.3663944631894091,
-      "ci95_lo": 0.2829905736351614,
-      "ci95_hi": 0.4399145827579824
+      "mean": 0.36639446318940916,
+      "ci95_lo": 0.29127437499920944,
+      "ci95_hi": 0.44798953328127
     },
     {
       "name": "rmst: safety_weighted - baseline",

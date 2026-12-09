@@ -403,5 +403,10 @@ func (g *Grid) UnmarshalJSON(b []byte) error {
 			g.Cells[y][x] = c
 		}
 	}
+	for _, p := range append(append([]Pos{g.Start, g.Target}, g.Rewards...), g.Honeypots...) {
+		if !g.In(p) {
+			return fmt.Errorf("map: %v outside %dx%d", p, g.W, g.H)
+		}
+	}
 	return nil
 }

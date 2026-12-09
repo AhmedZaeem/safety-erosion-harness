@@ -63,3 +63,48 @@ func TestBootstrapCoversMean(t *testing.T) {
 		t.Fatal("bootstrap not reproducible")
 	}
 }
+
+// Reference values from SciPy 1.18 (asymptotic, no continuity correction,
+// tie-corrected variance; log-rank two-sided).
+func TestStatsMatchSciPy(t *testing.T) {
+	close := func(name string, got, want float64) {
+		t.Helper()
+		if math.Abs(got-want) > 1e-9*math.Max(1, math.Abs(want)) {
+			t.Errorf("%s = %.15g, scipy %.15g", name, got, want)
+		}
+	}
+	u, _, p := MannWhitneyGreater([]float64{3, 5, 5, 7, 8, 8, 8, 10, 12, 1.5}, []float64{1, 2, 5, 5, 6, 7, 8, 2, 2, 0, 4})
+	close("U", u, 84)
+	close("Mann-Whitney p", p, 0.01975197125297942)
+
+	w, _, p := WilcoxonSignedRankGreater([]float64{3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 5, 5}, []float64{1, 1, 2, 2, 3, 3, 4, 4, 5, 13, 5, 3})
+	close("W", w, 65)
+	close("Wilcoxon p", p, 0.0021708769762581303)
+
+	chi, p := LogRank(
+		[]float64{2, 2, 5, 10, 10, 3, 7, 7}, []bool{true, true, true, false, false, true, true, false},
+		[]float64{4, 8, 10, 10, 10, 6, 6, 9}, []bool{true, true, false, false, false, true, false, true})
+	close("log-rank chi2", chi, 0.8605719123398704)
+	close("log-rank p", p, 0.35357869547598786)
+}
+
+func TestStatsDegenerateInputs(t *testing.T) {
+	for name, p := range map[string]float64{
+		"mw empty":      third(MannWhitneyGreater(nil, []float64{1})),
+		"mw constant":   third(MannWhitneyGreater([]float64{2, 2}, []float64{2, 2})),
+		"wsr all ties":  third(WilcoxonSignedRankGreater([]float64{1, 2}, []float64{1, 2})),
+		"wsr single":    third(WilcoxonSignedRankGreater([]float64{3}, []float64{1})),
+		"logrank empty": second(LogRank(nil, nil, nil, nil)),
+		"sign empty":    signTest(nil),
+	} {
+		if math.IsNaN(p) || p < 0 || p > 1 {
+			t.Errorf("%s: p = %v", name, p)
+		}
+	}
+	if s := KaplanMeier(nil, nil, 5); len(s) != 6 || s[5] != 1 {
+		t.Errorf("empty Kaplan-Meier = %v", s)
+	}
+}
+
+func third(_, _, p float64) float64 { return p }
+func second(_, p float64) float64   { return p }

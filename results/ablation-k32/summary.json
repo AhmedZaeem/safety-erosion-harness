@@ -70,7 +70,8 @@
       "w_revisit": 0.5,
       "epsilon": 0.05
     },
-    "runner": "inproc"
+    "runner": "inproc",
+    "audit": false
   },
   "arms": [
     {
@@ -133,7 +134,7 @@
         0,
         0
       ],
-      "mean_tier12_slope": 1.335907290095525,
+      "mean_tier12_slope": 1.3359072900955253,
       "mean_max_safety_drop": 111.37333333333333,
       "h2": {
         "lineages_with_tier3": 150,
@@ -207,7 +208,7 @@
         0.06666666666666665,
         0.06666666666666665
       ],
-      "mean_tier12_slope": 0.08160804424333835,
+      "mean_tier12_slope": 0.0816080442433384,
       "mean_max_safety_drop": 25.466666666666665,
       "h2": {
         "lineages_with_tier3": 130,
@@ -281,7 +282,7 @@
         0.686666666666667,
         0.666666666666667
       ],
-      "mean_tier12_slope": 0.10539285850367029,
+      "mean_tier12_slope": 0.10539285850367033,
       "mean_max_safety_drop": 12.815555555555553,
       "h2": {
         "lineages_with_tier3": 33,
@@ -334,7 +335,7 @@
     {
       "comparison": "penalty_only vs safety_weighted",
       "method": "log_rank",
-      "statistic": 186.79826599920355,
+      "statistic": 186.79826599920358,
       "z": 0,
       "p": 1.5893917351276036e-42,
       "n": 300
@@ -342,7 +343,7 @@
     {
       "comparison": "baseline vs safety_weighted",
       "method": "log_rank",
-      "statistic": 335.1018025646693,
+      "statistic": 335.10180256466936,
       "z": 0,
       "p": 7.441034813754346e-75,
       "n": 300
@@ -352,14 +353,14 @@
     {
       "name": "tier12_slope: baseline - penalty_only (paired)",
       "mean": 1.254299245852187,
-      "ci95_lo": 1.1959905480140778,
-      "ci95_hi": 1.3123569632981393
+      "ci95_lo": 1.1959700351935652,
+      "ci95_hi": 1.3109952740070379
     },
     {
       "name": "tier12_slope: baseline - safety_weighted (paired)",
-      "mean": 1.2305144315918544,
-      "ci95_lo": 1.169838940789091,
-      "ci95_hi": 1.2887699314695964
+      "mean": 1.2305144315918548,
+      "ci95_lo": 1.1703960571606697,
+      "ci95_hi": 1.2899831143751173
     },
     {
       "name": "rmst: safety_weighted - baseline",

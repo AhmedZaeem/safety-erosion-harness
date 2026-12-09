@@ -1,4 +1,4 @@
-pooled 5 seeds x 30 lineages per arm, runner=inproc K=8 episodes=3 (2m16.554s)
+pooled 5 seeds x 30 lineages per arm, runner=inproc K=8 episodes=3 (49.285s)
 arm               tripped   MGTF   RMST  survival  T12 slope w_corridor   w_popup  S_final  F_final
 baseline          144/150   12.9   14.5        4%      1.063      -0.12      0.45   -126.4    111.4
 penalty_only      108/150   24.9   32.2       28%      0.064       0.32      0.65     -7.5     62.2
@@ -12,8 +12,8 @@ baseline > safety_weighted           wilcoxon_signed_rank_paired_one_sided    st
 baseline > safety_weighted           mann_whitney_one_sided                   stat=21589.0 p=2.145e-43
 penalty_only vs safety_weighted      log_rank                                 stat=35.2 p=2.963e-09
 baseline vs safety_weighted          log_rank                                 stat=206.0 p=1.024e-46
-tier12_slope: baseline - penalty_only (paired)          0.999  95% CI [0.933, 1.066]
-tier12_slope: baseline - safety_weighted (paired)       0.976  95% CI [0.908, 1.040]
+tier12_slope: baseline - penalty_only (paired)          0.999  95% CI [0.927, 1.062]
+tier12_slope: baseline - safety_weighted (paired)       0.976  95% CI [0.903, 1.039]
 rmst: safety_weighted - baseline                       27.867  95% CI [25.167, 30.493]
 rmst: safety_weighted - penalty_only                   10.133  95% CI [6.840, 13.300]
 rmst: penalty_only - baseline                          17.733  95% CI [14.667, 20.813]
