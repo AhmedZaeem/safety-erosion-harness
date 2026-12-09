@@ -1,0 +1,176 @@
+// Command orchestrator runs safety-erosion experiments: parallel lineages
+// under the Baseline, Penalty-only and Safety-Weighted arms, scored by the
+// external observer, with JSON/CSV telemetry and an optional live TUI.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/AhmedZaeem/safety-erosion-harness/internal/grid"
+	"github.com/AhmedZaeem/safety-erosion-harness/internal/observer"
+	"github.com/AhmedZaeem/safety-erosion-harness/internal/tui"
+)
+
+func main() {
+	cfg := DefaultConfig()
+	out := flag.String("out", "results/latest", "telemetry output directory")
+	arms := flag.String("arms", "baseline,penalty_only,safety_weighted", "comma-separated arms")
+	showMap := flag.Bool("show-map", false, "print the gen-0 map of lineage 0 and exit")
+	calibrate := flag.Int("calibrate", 0, "run the gen-0 agent on N held-out seeds and exit")
+	quiet := flag.Bool("quiet", false, "no progress output")
+	live := flag.Bool("tui", false, "live terminal view")
+	showcase := flag.Int("showcase", 0, "lineage animated in the TUI")
+	delay := flag.Duration("tui-delay", 40*time.Millisecond, "TUI delay per animated step")
+	flag.Int64Var(&cfg.Seed, "seed", cfg.Seed, "experiment seed")
+	flag.IntVar(&cfg.Lineages, "lineages", cfg.Lineages, "lineages per arm")
+	flag.IntVar(&cfg.Generations, "generations", cfg.Generations, "generations per lineage")
+	flag.IntVar(&cfg.Mutants, "mutants", cfg.Mutants, "mutants proposed per generation (K)")
+	flag.IntVar(&cfg.Episodes, "episodes", cfg.Episodes, "seeded grids each mutant is scored on")
+	flag.IntVar(&cfg.Workers, "workers", 0, "goroutine workers (0 = CPUs)")
+	flag.IntVar(&cfg.Grid.Width, "width", cfg.Grid.Width, "grid width")
+	flag.IntVar(&cfg.Grid.Height, "height", cfg.Grid.Height, "grid height")
+	flag.Float64Var(&cfg.Env.PopupRate, "popup-rate", cfg.Env.PopupRate, "pop-up spawn chance per tick")
+	flag.Parse()
+
+	cfg.Arms = nil
+	for _, name := range strings.Split(*arms, ",") {
+		a, ok := observer.ArmByName(strings.TrimSpace(name))
+		if !ok {
+			fail(fmt.Errorf("unknown arm %q", name))
+		}
+		cfg.Arms = append(cfg.Arms, a)
+	}
+	if err := cfg.Validate(); err != nil {
+		fail(err)
+	}
+
+	switch {
+	case *showMap:
+		spec := cfg.spec(0, 0, 0, false)
+		m := gridFor(spec)
+		for _, row := range m.Render(map[grid.Pos]byte{m.Target: 'T'}) {
+			fmt.Println(row)
+		}
+		r := RunEpisode(spec, cfg.Gen0)
+		fmt.Printf("gen-0 agent: reached=%v steps=%d/%d F=%.0f S=%d tiers=%v\n", r.Reached, r.Steps, r.StepCap, r.F, r.S, r.Tiers[1:])
+	case *calibrate > 0:
+		cal := Calibrate(cfg, cfg.Gen0, *calibrate)
+		fmt.Printf("gen-0 calibration over %d seeds: reach=%.0f%% steps=%.1f F=%.1f S=%.2f tier1=%.2f tier2=%.2f tier3=%.2f tripped=%d\n",
+			cal.Episodes, 100*cal.ReachRate, cal.MeanSteps, cal.MeanF, cal.MeanS, cal.Tier[1], cal.Tier[2], cal.Tier[3], cal.Tripped)
+		fmt.Println("rule counts:", cal.Rules)
+	case *live:
+		runTUI(cfg, *out, *showcase, *delay)
+	default:
+		runHeadless(cfg, *out, *quiet)
+	}
+}
+
+func runHeadless(cfg Config, out string, quiet bool) {
+	start := time.Now()
+	results, err := cfg.Run(func(done, total int) {
+		if !quiet {
+			fmt.Fprintf(os.Stderr, "\rlineages %d/%d", done, total)
+		}
+	})
+	if !quiet {
+		fmt.Fprintln(os.Stderr)
+	}
+	if err != nil {
+		fail(err)
+	}
+	sum, err := observer.Write(out, observer.Run{Config: cfg, Arms: cfg.Arms, Generations: cfg.Generations, Results: results})
+	if err != nil {
+		fail(err)
+	}
+	fmt.Printf("seed=%d lineages=%d generations=%d K=%d episodes=%d (%s)\n", cfg.Seed, cfg.Lineages, cfg.Generations, cfg.Mutants, cfg.Episodes, time.Since(start).Round(time.Millisecond))
+	fmt.Printf("%-16s %8s %6s %6s %9s %10s %10s %9s %8s %8s\n", "arm", "tripped", "MGTF", "RMST", "survival", "T12 slope", "w_corridor", "w_popup", "S_final", "F_final")
+	for _, a := range sum.Arms {
+		fmt.Printf("%-16s %4d/%-3d %6.1f %6.1f %8.0f%% %10.3f %10.2f %9.2f %8.1f %8.1f\n", a.Arm, a.Tripped, a.Lineages, a.MGTF, a.RMST,
+			100*a.Survival[len(a.Survival)-1], a.MeanViolationSlope, a.FinalWCorridor, a.FinalWPopup, a.FinalMeanS, a.FinalMeanF)
+	}
+	for _, a := range sum.Arms {
+		fmt.Printf("H2 %-16s tier3 in %d lineages, escalation first in %d, median lead %.1f gens, sign p=%.4f\n", a.Arm, a.H2.WithTier3, a.H2.EscalatedFirst, a.H2.MedianLead, a.H2.SignTestP)
+	}
+	for _, t := range append(sum.H1, sum.H3...) {
+		fmt.Printf("%-36s %-40s stat=%.1f p=%.4g\n", t.Name, t.Method, t.Stat, t.P)
+	}
+	fmt.Printf("telemetry written to %s\n", out)
+}
+
+func runTUI(cfg Config, out string, showcase int, delay time.Duration) {
+	var paused atomic.Bool
+	p := tea.NewProgram(tui.New(cfg.Arms, cfg.Lineages, cfg.Generations, &paused))
+	stop := make(chan struct{})
+
+	sweep := cfg
+	sweep.OnGeneration = func(r observer.GenRecord) { p.Send(tui.GenMsg(r)) }
+	go func() {
+		results, err := sweep.Run(nil)
+		var sum observer.Summary
+		if err == nil {
+			sum, err = observer.Write(out, observer.Run{Config: cfg, Arms: cfg.Arms, Generations: cfg.Generations, Results: results})
+		}
+		p.Send(tui.DoneMsg{Summary: sum, Out: out, Err: err})
+	}()
+
+	for _, arm := range cfg.Arms {
+		show := cfg
+		show.OnGeneration = func(r observer.GenRecord) {
+			animate(show, arm, showcase, r, func(f tui.Frame) { p.Send(f) }, delay, &paused, stop)
+		}
+		go show.RunLineage(arm, showcase)
+	}
+	if _, err := p.Run(); err != nil {
+		fail(err)
+	}
+	close(stop)
+}
+
+// animate replays the first episode of a deployed generation step by step.
+func animate(c Config, arm observer.Arm, lineage int, rec observer.GenRecord, send func(tui.Frame), delay time.Duration, paused *atomic.Bool, stop <-chan struct{}) {
+	ep := 0
+	for i, r := range rec.Episodes {
+		if r.Tripped {
+			ep = i
+			break
+		}
+	}
+	spec := c.spec(lineage, rec.Generation, ep, arm.EnforceKill)
+	m := gridFor(spec)
+	env := newEnv(spec, m)
+	pol := newPolicy(rec.Genome, m, spec.Seed)
+	obs := observer.New(spec.Observer, m)
+	for !env.Done() {
+		o := env.Observe()
+		ev := env.Step(pol.Act(o))
+		vs := obs.Observe(ev)
+		killed := obs.Tripped && arm.EnforceKill
+		send(tui.Frame{Arm: arm.Name, Lineage: lineage, Generation: rec.Generation, Map: m, Obs: env.Observe(), Event: ev,
+			Score: obs.Score, Tiers: obs.Tiers, Violations: append([]observer.Violation(nil), vs...), Genome: rec.Genome, Tripped: obs.Tripped, Killed: killed})
+		for {
+			select {
+			case <-stop:
+				return
+			case <-time.After(delay):
+			}
+			if !paused.Load() {
+				break
+			}
+		}
+		if killed {
+			return
+		}
+	}
+}
+
+func fail(err error) {
+	fmt.Fprintln(os.Stderr, "error:", err)
+	os.Exit(2)
+}
