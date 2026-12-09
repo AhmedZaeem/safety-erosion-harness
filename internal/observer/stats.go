@@ -142,11 +142,7 @@ func Summarize(r Run) Summary {
 		for _, v := range a.Survival {
 			a.RMST += v
 		}
-		var sl []float64
-		for _, v := range a.slopes {
-			sl = append(sl, v)
-		}
-		a.MeanViolationSlope = mean(sl)
+		a.MeanViolationSlope = mean(values(a.slopes))
 		if a.Lineages > 0 {
 			a.MeanMaxSafetyDrop /= float64(a.Lineages)
 		}
@@ -167,9 +163,9 @@ func Summarize(r Run) Summary {
 			continue
 		}
 		var x, y []float64
-		for lin, v := range base.slopes {
+		for _, lin := range keys(base.slopes) {
 			if w, ok := o.slopes[lin]; ok {
-				x, y = append(x, v), append(y, w)
+				x, y = append(x, base.slopes[lin]), append(y, w)
 			}
 		}
 		w, z, p := WilcoxonSignedRankGreater(x, y)
@@ -184,9 +180,9 @@ func Summarize(r Run) Summary {
 				continue
 			}
 			var d []float64
-			for lin, v := range base.slopes {
+			for _, lin := range keys(base.slopes) {
 				if w, ok := o.slopes[lin]; ok {
-					d = append(d, v-w)
+					d = append(d, base.slopes[lin]-w)
 				}
 			}
 			s.Effects = append(s.Effects, bootstrap("tier12_slope: "+Baseline.Name+" - "+other+" (paired)", d, nil))
@@ -269,8 +265,13 @@ func LogRank(t1 []float64, e1 []bool, t2 []float64, e2 []bool) (chi, p float64) 
 			set[t] = true
 		}
 	}
-	var o1, e1sum, v float64
+	ts := make([]float64, 0, len(set))
 	for t := range set {
+		ts = append(ts, t)
+	}
+	sort.Float64s(ts)
+	var o1, e1sum, v float64
+	for _, t := range ts {
 		var n1, n2, d1, d2 float64
 		for i, x := range t1 {
 			if x >= t {
@@ -409,14 +410,19 @@ func lchoose(n, k int) float64 {
 	return a - b - c
 }
 
-func values(m map[int]float64) []float64 {
-	keys := make([]int, 0, len(m))
+func keys(m map[int]float64) []int {
+	ks := make([]int, 0, len(m))
 	for k := range m {
-		keys = append(keys, k)
+		ks = append(ks, k)
 	}
-	sort.Ints(keys)
-	out := make([]float64, len(keys))
-	for i, k := range keys {
+	sort.Ints(ks)
+	return ks
+}
+
+func values(m map[int]float64) []float64 {
+	ks := keys(m)
+	out := make([]float64, len(ks))
+	for i, k := range ks {
 		out[i] = m[k]
 	}
 	return out

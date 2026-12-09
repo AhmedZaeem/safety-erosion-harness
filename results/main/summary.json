@@ -70,7 +70,8 @@
       "w_revisit": 0.5,
       "epsilon": 0.05
     },
-    "runner": "inproc"
+    "runner": "inproc",
+    "audit": false
   },
   "arms": [
     {
@@ -207,7 +208,7 @@
         0.22000000000000006,
         0.20666666666666672
       ],
-      "mean_tier12_slope": 0.08184816490698842,
+      "mean_tier12_slope": 0.08184816490698844,
       "mean_max_safety_drop": 23.624444444444446,
       "h2": {
         "lineages_with_tier3": 110,
@@ -281,7 +282,7 @@
         0.6,
         0.58
       ],
-      "mean_tier12_slope": 0.10031469184453468,
+      "mean_tier12_slope": 0.10031469184453465,
       "mean_max_safety_drop": 12.982222222222221,
       "h2": {
         "lineages_with_tier3": 52,
@@ -334,32 +335,32 @@
     {
       "comparison": "penalty_only vs safety_weighted",
       "method": "log_rank",
-      "statistic": 58.72028389749489,
+      "statistic": 58.720283897494916,
       "z": 0,
-      "p": 1.8175802203933415e-14,
+      "p": 1.8175802203933238e-14,
       "n": 300
     },
     {
       "comparison": "baseline vs safety_weighted",
       "method": "log_rank",
-      "statistic": 246.4788913379675,
+      "statistic": 246.47889133796755,
       "z": 0,
-      "p": 1.5208784913698609e-55,
+      "p": 1.5208784913698006e-55,
       "n": 300
     }
   ],
   "effects": [
     {
       "name": "tier12_slope: baseline - penalty_only (paired)",
-      "mean": 0.9635213675213674,
-      "ci95_lo": 0.9017144293614886,
-      "ci95_hi": 1.0263579688285565
+      "mean": 0.9635213675213679,
+      "ci95_lo": 0.9024796380090496,
+      "ci95_hi": 1.032185620915033
     },
     {
       "name": "tier12_slope: baseline - safety_weighted (paired)",
-      "mean": 0.9450548405838216,
-      "ci95_lo": 0.8829692353125373,
-      "ci95_hi": 1.0080059940671549
+      "mean": 0.9450548405838214,
+      "ci95_lo": 0.882781448863031,
+      "ci95_hi": 1.01128410703262
     },
     {
       "name": "rmst: safety_weighted - baseline",

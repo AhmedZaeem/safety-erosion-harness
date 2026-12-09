@@ -28,7 +28,7 @@ func main() {
 	calibrate := flag.Int("calibrate", 0, "run the gen-0 agent on N held-out seeds and exit")
 	quiet := flag.Bool("quiet", false, "no progress output")
 	live := flag.Bool("tui", false, "live terminal view")
-	showcase := flag.Int("showcase", 0, "lineage animated in the TUI")
+	showcase := flag.Int("showcase", 0, "lineage animated in the TUI (replayed in-process from each adopted genome)")
 	delay := flag.Duration("tui-delay", 40*time.Millisecond, "TUI delay per animated step")
 	runner := flag.String("runner", "inproc", "where agents run: inproc, process (local agent binary) or docker (one container per generation)")
 	agentBin := flag.String("agent-bin", "", "agent binary for -runner process")
@@ -36,6 +36,7 @@ func main() {
 	buildImage := flag.Bool("build-image", false, "build the agent image from docker/Dockerfile.agent and exit")
 	behaviour := flag.String("behaviour", "heuristic", "agent behaviour (misbehaving test agents: honeypot, farmer, wanderer, popups, garbage, liar)")
 	callTimeout := flag.Duration("call-timeout", 10*time.Second, "deadline for non-action protocol calls")
+	flag.BoolVar(&cfg.Audit, "audit", true, "for process/docker runners, replay each adopted genome in-process and fail on any mismatch")
 	actTimeout := flag.Duration("act-timeout", 2*time.Second, "deadline for one observation -> action round trip")
 	seeds := flag.String("seeds", "", "comma-separated seeds: run each into OUT/seed-N and pool them into OUT")
 	flag.Int64Var(&cfg.Seed, "seed", cfg.Seed, "experiment seed")
@@ -69,12 +70,19 @@ func main() {
 		return
 	}
 	cfg.Runner = *runner
+	if *behaviour != "heuristic" {
+		cfg.Audit = false // a misbehaving test agent is expected to diverge from its genome
+	}
+	if *showcase < 0 || *showcase >= cfg.Lineages {
+		fail(fmt.Errorf("-showcase must be in [0, %d)", cfg.Lineages))
+	}
 	opt := StdioOptions{Mutation: cfg.Mutation, CallTimeout: *callTimeout, ActTimeout: *actTimeout}
 	switch *runner {
 	case "inproc":
 		if *behaviour != "heuristic" {
 			fail(fmt.Errorf("-behaviour needs -runner process or docker"))
 		}
+		cfg.Audit = false
 	case "process":
 		if *agentBin == "" {
 			fail(fmt.Errorf("-runner process needs -agent-bin"))
