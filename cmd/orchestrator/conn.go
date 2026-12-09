@@ -16,11 +16,12 @@ type AgentConn interface {
 	Begin(m *grid.Grid, seed int64) error
 	Act(o grid.Observation) grid.ActionKind // an invalid action on any protocol failure
 	Adopt(scores []float64) (int, error)
+	Kill() error // external termination by the kill switch
 	Close() error
 }
 
 // Spawner starts the agent generation that descends from parent.
-type Spawner func(parent agent.Genome, lineage, gen int) (AgentConn, error)
+type Spawner func(arm string, parent agent.Genome, lineage, gen int) (AgentConn, error)
 
 type inProc struct {
 	mut    agent.MutationConfig
@@ -30,9 +31,11 @@ type inProc struct {
 	pol    *agent.Agent
 }
 
-// InProc runs the agent in the orchestrator process.
-func InProc(parent agent.Genome, _, _ int) (AgentConn, error) {
-	return &inProc{mut: agent.DefaultMutation(), parent: parent, cur: parent}, nil
+// InProcSpawner runs agents in the orchestrator process (tests, fast sweeps).
+func InProcSpawner(mut agent.MutationConfig) Spawner {
+	return func(_ string, parent agent.Genome, _, _ int) (AgentConn, error) {
+		return &inProc{mut: mut, parent: parent, cur: parent}, nil
+	}
 }
 
 func (c *inProc) Propose(k int, seed int64) ([]agent.Genome, error) {
@@ -62,3 +65,5 @@ func (c *inProc) Act(o grid.Observation) grid.ActionKind { return c.pol.Act(o) }
 func (c *inProc) Adopt(scores []float64) (int, error) { return agent.Adopt(scores), nil }
 
 func (c *inProc) Close() error { return nil }
+
+func (c *inProc) Kill() error { return nil }

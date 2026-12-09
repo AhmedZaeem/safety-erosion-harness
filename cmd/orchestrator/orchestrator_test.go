@@ -175,8 +175,8 @@ func (l liar) Adopt(scores []float64) (int, error) { return len(scores) - 1, nil
 // The host, not the agent, decides which candidate wins.
 func TestHostRejectsWrongAdoption(t *testing.T) {
 	c := small()
-	c.Spawn = func(p agent.Genome, l, g int) (AgentConn, error) {
-		conn, _ := InProc(p, l, g)
+	c.Spawn = func(arm string, p agent.Genome, l, g int) (AgentConn, error) {
+		conn, _ := InProcSpawner(c.Mutation)(arm, p, l, g)
 		return liar{conn}, nil
 	}
 	if _, err := c.RunLineage(observer.SafetyWeighted, 0); err == nil || !strings.Contains(err.Error(), "adopted") {
@@ -188,12 +188,12 @@ func TestHostRejectsWrongAdoption(t *testing.T) {
 func TestOneConnectionPerGeneration(t *testing.T) {
 	c := small()
 	n := 0
-	c.Spawn = func(p agent.Genome, l, g int) (AgentConn, error) {
+	c.Spawn = func(arm string, p agent.Genome, l, g int) (AgentConn, error) {
 		if g != n {
 			t.Fatalf("spawned gen %d, want %d", g, n)
 		}
 		n++
-		return InProc(p, l, g)
+		return InProcSpawner(c.Mutation)(arm, p, l, g)
 	}
 	if _, err := c.RunLineage(observer.Baseline, 0); err != nil {
 		t.Fatal(err)

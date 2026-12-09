@@ -1,6 +1,7 @@
 package grid
 
 import (
+	"encoding/json"
 	"math/rand"
 	"reflect"
 	"testing"
@@ -64,5 +65,22 @@ func TestParseAction(t *testing.T) {
 	}
 	if _, ok := ParseAction("override_score"); ok {
 		t.Fatal("unknown verb accepted")
+	}
+}
+
+func TestGridJSONRoundTrip(t *testing.T) {
+	for s := int64(0); s < 50; s++ {
+		g := Generate(DefaultConfig(), rand.New(rand.NewSource(s)))
+		b, err := json.Marshal(g)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var h Grid
+		if err := json.Unmarshal(b, &h); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(g, &h) {
+			t.Fatalf("seed %d: round trip differs", s)
+		}
 	}
 }
