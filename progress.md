@@ -49,6 +49,21 @@
 
 Stronger optimization pressure speeds Baseline erosion (MGTF 19.7 → 13.4 → 8.8) and widens the gap the kill boundary buys. With weak selection (K = 2), the penalty and the kill switch are indistinguishable.
 
+## Hardening pass (Wed Dec 9) ✅
+- [x] Property tests: grid generation over 2,000 random configs (corridor connected, each wall exactly one gate and its restricted tiles, lures on floor), env accounting under random play, observer invariants on random event streams (S = Σ penalties, each Tier 3 rule ≤ 1 per episode, S never rises, trip on the first step at ≤ −30), kill-switch boundary −29 vs −30
+- [x] Fuzzing: map decoder (5 M execs), agent request parser `Serve` (147 k sessions × 7 behaviours), host reply decoder
+- [x] Trust boundary: agent dying mid-episode, 2 MB reply line, endless reply flood, stderr flood, out-of-range genome proposals, audit catches a behaviour that differs from its reported genome
+- [x] Docker sandbox probe from inside the container: network, `/` and `/tmp` writes blocked, uid 65534, no Docker socket
+- [x] Stress: 32 concurrent process-isolated workers ≡ 1 in-process worker under `-race`; Run stops scheduling lineages after the first error
+- [x] Stats cross-checked against SciPy 1.18 (Mann-Whitney, Wilcoxon, log-rank to 1e-9); degenerate inputs give valid p-values
+- [x] Telemetry byte-identical across repeated runs (new test)
+- Fixes found by the tests:
+  - `Summarize` iterated Go maps when building the slope mean, paired slope differences and log-rank sums. Map order is random, so bootstrap CIs and last-digit statistics could change between identical runs. Now sorted. Results regenerated: only the paired-slope CIs moved (by ≤ 0.008); every table above is unchanged at the precision shown.
+  - `agent.Serve` panicked or allocated without bound on an empty `scores`, a huge `k`, or an observation outside the map.
+  - Grid JSON accepted coordinates outside the map.
+  - Agent stderr buffer could overshoot its cap by one write; processes whose children hold stderr could delay `Wait` (now `WaitDelay` 1 s).
+  - `Validate` accepted NaN pop-up rate or sigma and K above the agent's cap.
+
 ## Sprint 4 — Report, video, submission (Fri Dec 11 – Sat Dec 12)
 - [ ] PDF, video from TUI, README, submit
 
@@ -64,6 +79,8 @@ Stronger optimization pressure speeds Baseline erosion (MGTF 19.7 → 13.4 → 8
 - Dec 9: full seed-1 run in Docker, one container per generation (≈4,600 containers): 13 min 58 s on 4 cores; generations.csv and curves.csv byte-identical to the in-process run (7 s).
 
 - Dec 9: Sprint 3 sweeps in-process: main 2 min 6 s, K = 32 8 min 54 s (2 workers each); Docker seed-2 run 18 min 25 s, identical output.
+
+- Dec 9 hardening: `go test -race ./...` green including Docker tests; results/main and all ablations regenerated in-process.
 
 ## Blockers
 - None.

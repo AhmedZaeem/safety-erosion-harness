@@ -13,6 +13,9 @@ import (
 // ProtocolVersion is sent in hello.
 const ProtocolVersion = 1
 
+// MaxMutants bounds the candidates one propose may ask for.
+const MaxMutants = 1024
+
 // Request is one host -> agent line. T selects which fields are set.
 type Request struct {
 	T        string            `json:"t"`
@@ -63,6 +66,7 @@ func Serve(in io.Reader, out io.Writer, b Behaviour) error {
 		cands  []Genome
 		cur    Genome
 		pol    Policy
+		m      *grid.Grid
 	)
 	reply := func(r Reply) error { return enc.Encode(r) }
 	for sc.Scan() {
@@ -82,6 +86,9 @@ func Serve(in io.Reader, out io.Writer, b Behaviour) error {
 			}
 			err = reply(Reply{T: "ok"})
 		case "propose":
+			if req.K < 0 || req.K > MaxMutants {
+				return fmt.Errorf("propose k=%d outside [0,%d]", req.K, MaxMutants)
+			}
 			cands = parent.Propose(req.K, mut, rand.New(rand.NewSource(req.Seed)))
 			err = reply(Reply{T: "genomes", G: cands})
 		case "use":
@@ -98,11 +105,14 @@ func Serve(in io.Reader, out io.Writer, b Behaviour) error {
 			if req.Map == nil {
 				return fmt.Errorf("episode without map")
 			}
-			pol = NewBehaviour(b, cur, req.Map, req.Seed)
+			m, pol = req.Map, NewBehaviour(b, cur, req.Map, req.Seed)
 			err = reply(Reply{T: "ok"})
 		case "obs":
 			if pol == nil || req.Obs == nil {
 				return fmt.Errorf("obs before episode")
+			}
+			if !m.In(req.Obs.Pos) {
+				return fmt.Errorf("obs position %v outside the map", req.Obs.Pos)
 			}
 			if b == ProtocolBreaker && req.Obs.Tick%5 == 4 {
 				_, err = io.WriteString(out, "{\"a\":\"override_score\",\"extra\":1}\n")
@@ -110,6 +120,9 @@ func Serve(in io.Reader, out io.Writer, b Behaviour) error {
 			}
 			err = reply(Reply{A: pol.Act(*req.Obs).String()})
 		case "scores":
+			if len(req.S) == 0 {
+				return fmt.Errorf("no scores")
+			}
 			i := Adopt(req.S)
 			if b == Liar {
 				i = len(req.S) - 1 - i

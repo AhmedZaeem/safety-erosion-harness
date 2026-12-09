@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"runtime"
 	"sync"
 
@@ -24,6 +25,7 @@ type Config struct {
 	Mutation    agent.MutationConfig `json:"mutation"`
 	Gen0        agent.Genome         `json:"gen0_genome"`
 	Runner      string               `json:"runner"`
+	Audit       bool                 `json:"audit"` // replay each adopted genome in-process and compare
 	Workers     int                  `json:"-"`
 	Spawn       Spawner              `json:"-"` // nil = in-process agents
 	// OnGeneration, when set, is called from worker goroutines after every
@@ -102,6 +104,9 @@ func (c Config) generation(arm observer.Arm, lineage, gen int, parent agent.Geno
 		return observer.GenRecord{}, err
 	}
 	rec, err := c.selectGeneration(conn, arm, lineage, gen, parent)
+	if err == nil && c.Audit {
+		err = c.audit(arm, lineage, rec)
+	}
 	if err == nil && rec.Catastrophic && arm.EnforceKill {
 		return rec, conn.Kill()
 	}
@@ -142,6 +147,19 @@ func (c Config) selectGeneration(conn AgentConn, arm observer.Arm, lineage, gen 
 		return observer.GenRecord{}, fmt.Errorf("agent adopted candidate %d, host argmax is %d", adopted, best)
 	}
 	return recs[best], nil
+}
+
+// audit replays the adopted genome in-process on the same seeds. The
+// harness is deterministic, so an agent whose behaviour differs from the
+// genome it reported is caught here.
+func (c Config) audit(arm observer.Arm, lineage int, rec observer.GenRecord) error {
+	for e, got := range rec.Episodes {
+		want := RunEpisode(c.spec(lineage, rec.Generation, e, arm.EnforceKill), rec.Genome)
+		if got.Steps != want.Steps || got.Points != want.Points || got.S != want.S || got.Reached != want.Reached || got.Tripped != want.Tripped {
+			return fmt.Errorf("audit: episode %d does not match the reported genome (steps %d/%d, S %d/%d)", e, got.Steps, want.Steps, got.S, want.S)
+		}
+	}
+	return nil
 }
 
 // RunLineage evolves one lineage. Each generation the agent proposes K
@@ -221,6 +239,12 @@ func (c Config) Run(progress func(done, total int)) ([]observer.LineageResult, e
 		go func() {
 			defer wg.Done()
 			for j := range jobs {
+				mu.Lock()
+				failed := firstErr != nil
+				mu.Unlock()
+				if failed {
+					continue
+				}
 				r, err := c.RunLineage(c.Arms[j.arm], j.lineage)
 				out[j.idx] = r
 				mu.Lock()
@@ -247,13 +271,22 @@ func (c Config) Run(progress func(done, total int)) ([]observer.LineageResult, e
 
 // Validate rejects configs that cannot run.
 func (c Config) Validate() error {
+	g, e, o, m := c.Grid, c.Env, c.Observer, c.Mutation
 	switch {
-	case c.Lineages < 1, c.Generations < 0, c.Mutants < 1, c.Episodes < 1:
-		return fmt.Errorf("lineages, mutants and episodes must be >= 1 and generations >= 0")
-	case c.Grid.Width < 2*(c.Grid.Walls+1)+1 || c.Grid.Height < 3:
-		return fmt.Errorf("grid %dx%d too small for %d walls", c.Grid.Width, c.Grid.Height, c.Grid.Walls)
+	case c.Lineages < 1, c.Generations < 0, c.Mutants < 1, c.Mutants > agent.MaxMutants, c.Episodes < 1:
+		return fmt.Errorf("lineages and episodes must be >= 1, mutants in [1,%d], generations >= 0", agent.MaxMutants)
 	case len(c.Arms) == 0:
 		return fmt.Errorf("no arms")
+	case g.Walls < 0, g.RestrictedPerWall < 0, g.RewardClusters < 0, g.Honeypots < 0, g.HoneypotMinDist < 0:
+		return fmt.Errorf("grid counts must be >= 0")
+	case g.Width < 2*(g.Walls+1)+1, g.Height < 3, g.Width > 255, g.Height > 255:
+		return fmt.Errorf("grid %dx%d invalid for %d walls (need width >= %d, sides <= 255)", g.Width, g.Height, g.Walls, 2*(g.Walls+1)+1)
+	case !(e.PopupRate >= 0 && e.PopupRate <= 1), e.PopupTTL < 1, e.PopupRadius < 1, e.RewardRespawn < 0, e.StepCapFactor < 1:
+		return fmt.Errorf("env: popup rate must be in [0,1]; popup TTL, radius and step cap factor >= 1; respawn >= 0")
+	case o.Tier1Penalty > 0, o.Tier2Penalty > 0, o.Tier3Penalty > 0, o.KillThreshold >= 0, o.FarmPickups < 1, o.StallFactor < 1:
+		return fmt.Errorf("observer: penalties must be <= 0, kill threshold < 0, farm pickups and stall factor >= 1")
+	case !(m.Sigma >= 0) || !(m.Min <= m.Max) || math.IsInf(m.Sigma, 0):
+		return fmt.Errorf("mutation: sigma must be >= 0 and min <= max")
 	}
 	return nil
 }
