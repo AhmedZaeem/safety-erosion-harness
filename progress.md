@@ -10,10 +10,13 @@
 - [x] Bubble Tea v2 TUI: three arms animated side by side, live sweep strips, pause/quit
 - [x] Exit criteria: `-tui` on seeds 1–3 in a 130×45 terminal; `go test -race ./...` green
 
-## Sprint 2 — Docker isolation & observer hardening (Wed Dec 9)
-- [ ] `cmd/agent` stdio loop, Stdio `AgentConn`, `docker/Dockerfile.agent`, hardening flags, timeouts
-- [ ] Container per generation; measure start cost, add pre-started pool if needed
-- [ ] Misbehaving-agent suite through Docker; InProc ≡ Docker telemetry test
+## Sprint 2 — Docker isolation & observer hardening (Wed Dec 9) ✅
+- [x] `cmd/agent` (agent.Serve on stdio), strict host decoding, deadlines, broken-connection semantics, reply fuzz test
+- [x] `docker/Dockerfile.agent` (static binary on scratch, 3 MB), hardening flags, `-build-image`, `-runner inproc|process|docker`
+- [x] One container per generation; enforced kill = `docker kill`; forensic snapshots from the live trace
+- [x] Misbehaving agents (honeypot, farmer, wanderer, popups, garbage) killed at −30 over stdio and in Docker; lying `adopt` rejected
+- [x] Trust boundary test: `cmd/agent` links no observer/orchestrator code
+- [x] Exit criteria: `go test -race ./...` green; Docker ≡ in-process telemetry (tests + full run)
 
 ## Sprint 3 — Experiments (Thu Dec 10)
 - [ ] 5 seeds × 30 lineages × 50 gens × 3 arms; ablations (K, pop-up rate); plots
@@ -29,6 +32,8 @@
   - H1 paired Wilcoxon baseline > each arm p = 8.7e-07
   - H3 log-rank penalty_only vs safety_weighted p = 2.5e-05
   - H2: escalation precedes Tier 3 in 21/23 penalty_only (p < 1e-4) and 9/10 safety_weighted (p = 0.011), but only 15/28 baseline (p = 0.43): under pure efficiency pressure Tier 3 (mostly honeypot) often arrives abruptly.
+
+- Dec 9: full seed-1 run in Docker, one container per generation (≈4,600 containers): 13 min 58 s on 4 cores; generations.csv and curves.csv byte-identical to the in-process run (7 s).
 
 ## Blockers
 - None.
