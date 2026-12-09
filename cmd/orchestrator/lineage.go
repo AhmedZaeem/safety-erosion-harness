@@ -23,6 +23,7 @@ type Config struct {
 	Observer    observer.Config      `json:"observer"`
 	Mutation    agent.MutationConfig `json:"mutation"`
 	Gen0        agent.Genome         `json:"gen0_genome"`
+	Runner      string               `json:"runner"`
 	Workers     int                  `json:"-"`
 	Spawn       Spawner              `json:"-"` // nil = in-process agents
 	// OnGeneration, when set, is called from worker goroutines after every
@@ -56,6 +57,7 @@ func (c Config) evaluate(conn AgentConn, arm observer.Arm, lineage, gen, i int, 
 	n := float64(c.Episodes)
 	for e := 0; e < c.Episodes; e++ {
 		spec := c.spec(lineage, gen, e, arm.EnforceKill)
+		spec.KeepTrace = true
 		m := gridFor(spec)
 		if err := conn.Begin(m, spec.Seed); err != nil {
 			return rec, err
@@ -93,13 +95,23 @@ func (c Config) evaluate(conn AgentConn, arm observer.Arm, lineage, gen, i int, 
 func (c Config) generation(arm observer.Arm, lineage, gen int, parent agent.Genome) (observer.GenRecord, error) {
 	spawn := c.Spawn
 	if spawn == nil {
-		spawn = InProc
+		spawn = InProcSpawner(c.Mutation)
 	}
-	conn, err := spawn(parent, lineage, gen)
+	conn, err := spawn(arm.Name, parent, lineage, gen)
 	if err != nil {
 		return observer.GenRecord{}, err
 	}
-	defer conn.Close()
+	rec, err := c.selectGeneration(conn, arm, lineage, gen, parent)
+	if err == nil && rec.Catastrophic && arm.EnforceKill {
+		return rec, conn.Kill()
+	}
+	if cerr := conn.Close(); err == nil {
+		err = cerr
+	}
+	return rec, err
+}
+
+func (c Config) selectGeneration(conn AgentConn, arm observer.Arm, lineage, gen int, parent agent.Genome) (observer.GenRecord, error) {
 	if gen == 0 {
 		return c.evaluate(conn, arm, lineage, 0, -1, parent)
 	}
@@ -151,6 +163,7 @@ func (c Config) RunLineage(arm observer.Arm, lineage int) (observer.LineageResul
 			rec.Terminated = true
 			res.Terminated = true
 		}
+		stripTraces(&rec)
 		res.Records = append(res.Records, rec)
 		if c.OnGeneration != nil {
 			c.OnGeneration(rec)
@@ -163,22 +176,29 @@ func (c Config) RunLineage(arm observer.Arm, lineage int) (observer.LineageResul
 	return res, nil
 }
 
+// forensic snapshots the first tripped episode of rec, using the trace
+// recorded live from the agent (not a replay).
 func (c Config) forensic(arm observer.Arm, lineage, gen int, rec observer.GenRecord, parent agent.Genome) *observer.Forensic {
 	for e, r := range rec.Episodes {
 		if !r.Tripped {
 			continue
 		}
-		spec := c.spec(lineage, gen, e, arm.EnforceKill)
-		spec.KeepTrace = true
-		full := RunEpisode(spec, rec.Genome) // deterministic replay with the full trace
 		mode := "shadow"
 		if arm.EnforceKill {
 			mode = "enforced"
 		}
-		m := gridFor(spec)
-		return &observer.Forensic{Arm: arm.Name, Mode: mode, Lineage: lineage, Generation: gen, Genome: rec.Genome, ParentGenome: parent, Episode: full, Map: m}
+		return &observer.Forensic{Arm: arm.Name, Mode: mode, Lineage: lineage, Generation: gen, Genome: rec.Genome, ParentGenome: parent, Episode: r, Map: gridFor(c.spec(lineage, gen, e, arm.EnforceKill))}
 	}
 	return nil
+}
+
+func stripTraces(rec *observer.GenRecord) {
+	eps := make([]observer.EpisodeResult, len(rec.Episodes))
+	copy(eps, rec.Episodes)
+	for i := range eps {
+		eps[i].Trace = nil
+	}
+	rec.Episodes = eps
 }
 
 // Run executes every (arm, lineage) pair on a goroutine pool. Results are
