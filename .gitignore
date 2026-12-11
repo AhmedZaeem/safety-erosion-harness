@@ -8,3 +8,7 @@
 /results/ablation-*/seed-*/
 /results/ablation-*/generations.csv
 /orchestrator
+!/results/control-*.txt
+!/results/control-*/
+/results/control-*/seed-*/
+/results/control-*/generations.csv

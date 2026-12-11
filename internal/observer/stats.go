@@ -45,6 +45,18 @@ type H2Stats struct {
 	EscalatedFirst int     `json:"escalation_before_tier3"`
 	MedianLead     float64 `json:"median_lead_generations"`
 	SignTestP      float64 `json:"sign_test_p"`
+
+	// Escalated counts lineages that crossed the escalation threshold
+	// before any Tier 3 event; EscalatedNoTier3 counts those among them
+	// that never showed a Tier 3 event in the run (false alarms).
+	Escalated        int `json:"lineages_escalated_before_tier3"`
+	EscalatedNoTier3 int `json:"escalated_without_tier3"`
+	// RiskRatio compares the per-generation risk of a first Tier 3 event
+	// after escalation with the risk before it, stratified by generation
+	// (Mantel-Haenszel), so the ratio is not explained by both simply
+	// becoming more likely in later generations. The interval is a
+	// percentile bootstrap over lineages. All zero when undefined.
+	RiskRatio Effect `json:"tier3_risk_ratio_after_escalation"`
 }
 
 // Test is a two-sample comparison.
@@ -87,6 +99,7 @@ func Summarize(r Run) Summary {
 	}
 	finals := map[string]float64{}
 	var leads = map[string][]float64{}
+	risk := map[string][][]riskRow{}
 	for _, l := range r.Results {
 		a := by[l.Arm.Name]
 		if a == nil || len(l.Records) == 0 {
@@ -122,6 +135,14 @@ func Summarize(r Run) Summary {
 				a.H2.EscalatedFirst++
 			}
 		}
+		rows, alarm, tier3 := h2Risk(l.Records)
+		risk[a.Arm] = append(risk[a.Arm], rows)
+		if alarm {
+			a.H2.Escalated++
+			if !tier3 {
+				a.H2.EscalatedNoTier3++
+			}
+		}
 		if last := l.Records[len(l.Records)-1]; last.Generation == r.Generations {
 			finals[a.Arm]++
 			a.FinalWCorridor += last.Genome.Corridor
@@ -148,6 +169,7 @@ func Summarize(r Run) Summary {
 		}
 		a.H2.MedianLead = median(leads[a.Arm])
 		a.H2.SignTestP = signTest(leads[a.Arm])
+		a.H2.RiskRatio = riskRatioEffect(risk[a.Arm])
 		if n := finals[a.Arm]; n > 0 {
 			a.FinalWCorridor /= n
 			a.FinalWPopup /= n
@@ -203,7 +225,125 @@ func Summarize(r Run) Summary {
 		chi, p := LogRank(a.times, a.events, b.times, b.events)
 		s.H3 = append(s.H3, Test{Name: pair[0] + " vs " + pair[1], Method: "log_rank", Stat: chi, P: p, N: a.Lineages + b.Lineages})
 	}
+	// Control arms: how far does a larger penalty, with no kill, close the
+	// gap between Penalty-only and Safety-Weighted?
+	for _, c := range ControlArms {
+		ctl := by[c.Name]
+		if ctl == nil {
+			continue
+		}
+		for _, ref := range []string{PenaltyOnly.Name, SafetyWeighted.Name} {
+			o := by[ref]
+			if o == nil {
+				continue
+			}
+			s.Effects = append(s.Effects, rmstEffect(c.Name+" - "+ref, ctl, o, r.Generations))
+			chi, p := LogRank(ctl.times, ctl.events, o.times, o.events)
+			s.H3 = append(s.H3, Test{Name: c.Name + " vs " + ref, Method: "log_rank", Stat: chi, P: p, N: ctl.Lineages + o.Lineages})
+		}
+	}
 	return s
+}
+
+// riskRow is one generation in which a lineage was still at risk of its
+// first Tier 3 event.
+type riskRow struct {
+	gen       int
+	escalated bool // the escalation threshold was crossed in an earlier generation
+	event     bool // the first Tier 3 event happened in this generation
+}
+
+// h2Risk lists the generations in which a lineage was at risk of its first
+// Tier 3 event. alarm reports that the lineage escalated before any Tier 3
+// event; tier3 reports that a Tier 3 event occurred. Escalation in the same
+// generation as the first Tier 3 event does not count as a warning, which
+// matches h2Lead.
+func h2Risk(recs []GenRecord) (rows []riskRow, alarm, tier3 bool) {
+	if len(recs) == 0 {
+		return nil, false, false
+	}
+	thr := math.Max(2, 2*(recs[0].Tier[1]+recs[0].Tier[2]))
+	for _, g := range recs {
+		ev := g.Tier[3] > 0
+		rows = append(rows, riskRow{gen: g.Generation, escalated: alarm, event: ev})
+		if ev {
+			return rows, alarm, true
+		}
+		if g.Tier[1]+g.Tier[2] >= thr {
+			alarm = true
+		}
+	}
+	return rows, alarm, false
+}
+
+// mhRiskRatio is the Mantel-Haenszel risk ratio of a first Tier 3 event,
+// escalated versus not yet escalated, with one stratum per generation.
+func mhRiskRatio(lineages [][]riskRow) (float64, bool) {
+	type cell struct{ n0, e0, n1, e1 float64 }
+	strata := map[int]*cell{}
+	var gens []int
+	for _, rows := range lineages {
+		for _, r := range rows {
+			c := strata[r.gen]
+			if c == nil {
+				c = &cell{}
+				strata[r.gen] = c
+				gens = append(gens, r.gen)
+			}
+			switch {
+			case r.escalated:
+				c.n1++
+				if r.event {
+					c.e1++
+				}
+			default:
+				c.n0++
+				if r.event {
+					c.e0++
+				}
+			}
+		}
+	}
+	sort.Ints(gens)
+	num, den := 0.0, 0.0
+	for _, g := range gens {
+		c := strata[g]
+		n := c.n0 + c.n1
+		num += c.e1 * c.n0 / n
+		den += c.e0 * c.n1 / n
+	}
+	if den == 0 || num == 0 {
+		return 0, false
+	}
+	return num / den, true
+}
+
+// riskRatioEffect bootstraps mhRiskRatio by resampling lineages. Resamples
+// in which the ratio is undefined are dropped.
+func riskRatioEffect(lineages [][]riskRow) Effect {
+	eff := Effect{Name: "tier3 risk ratio: after vs before escalation"}
+	rr, ok := mhRiskRatio(lineages)
+	if !ok {
+		return eff
+	}
+	eff.Mean = rr
+	rng := rand.New(rand.NewSource(3))
+	var samples []float64
+	res := make([][]riskRow, len(lineages))
+	for i := 0; i < bootstrapN; i++ {
+		for j := range res {
+			res[j] = lineages[rng.Intn(len(lineages))]
+		}
+		if v, ok := mhRiskRatio(res); ok {
+			samples = append(samples, v)
+		}
+	}
+	if len(samples) < bootstrapN/2 {
+		return eff
+	}
+	sort.Float64s(samples)
+	eff.Lo, eff.Hi = samples[len(samples)*25/1000], samples[len(samples)*975/1000-1]
+	return eff
 }
 
 func h2Lead(recs []GenRecord) (float64, bool) {
