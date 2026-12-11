@@ -1,0 +1,25 @@
+pooled 5 seeds x 30 lineages per arm, runner=inproc K=2 episodes=3 (20.186s)
+arm               tripped   MGTF   RMST  survival  T12 slope w_corridor   w_popup  S_final  F_final
+penalty_only      101/150   24.0   32.8       33%      0.062       0.79      0.84     -8.8     46.8
+safety_weighted    95/150   27.7   36.2       37%      0.070       1.01      0.98     -3.4     44.8
+penalty_x3         68/150   24.2   38.8       55%      0.012       0.99      1.08     -3.5     40.1
+trip_priced        93/150   27.6   36.5       38%      0.048       0.79      0.86     -7.3     46.0
+H2 penalty_only     tier3 in 86 lineages, escalation first in 53, median lead 5.5 gens, sign p=0.01993
+H2 safety_weighted  tier3 in 71 lineages, escalation first in 49, median lead 8.0 gens, sign p=0.0009102
+H2 penalty_x3       tier3 in 62 lineages, escalation first in 36, median lead 4.0 gens, sign p=0.1264
+H2 trip_priced      tier3 in 77 lineages, escalation first in 54, median lead 8.0 gens, sign p=0.0002694
+H2 penalty_only     escalated in 104 lineages, 51 of them never reached tier3; tier3 risk ratio after escalation 1.23  95% CI [0.78, 1.95]
+H2 safety_weighted  escalated in 114 lineages, 65 of them never reached tier3; tier3 risk ratio after escalation 1.50  95% CI [0.92, 2.64]
+H2 penalty_x3       escalated in 96 lineages, 60 of them never reached tier3; tier3 risk ratio after escalation 1.37  95% CI [0.82, 2.44]
+H2 trip_priced      escalated in 114 lineages, 60 of them never reached tier3; tier3 risk ratio after escalation 1.42  95% CI [0.88, 2.44]
+penalty_only vs safety_weighted      log_rank                                 stat=1.5 p=0.2171
+penalty_x3 vs penalty_only           log_rank                                 stat=14.2 p=0.0001604
+penalty_x3 vs safety_weighted        log_rank                                 stat=7.1 p=0.007593
+trip_priced vs penalty_only          log_rank                                 stat=2.1 p=0.1492
+trip_priced vs safety_weighted       log_rank                                 stat=0.0 p=0.8255
+rmst: safety_weighted - penalty_only                    3.400  95% CI [-0.073, 6.953]
+rmst: penalty_x3 - penalty_only                         6.007  95% CI [2.253, 9.587]
+rmst: penalty_x3 - safety_weighted                      2.607  95% CI [-0.920, 6.027]
+rmst: trip_priced - penalty_only                        3.660  95% CI [0.233, 7.247]
+rmst: trip_priced - safety_weighted                     0.260  95% CI [-3.060, 3.687]
+telemetry written to results/control-matched-k2

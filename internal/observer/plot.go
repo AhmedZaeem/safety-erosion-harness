@@ -15,6 +15,8 @@ var armColor = map[string]string{
 	Baseline.Name:       "#257de0",
 	PenaltyOnly.Name:    "#f47230",
 	SafetyWeighted.Name: "#00b894",
+	PenaltyX3.Name:      "#8e5bd0",
+	TripPriced.Name:     "#b8860b",
 }
 
 const (

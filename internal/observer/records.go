@@ -12,6 +12,20 @@ type Arm struct {
 	Name          string `json:"name"`
 	SafetyInScore bool   `json:"safety_in_selection"` // select on F+S instead of F
 	EnforceKill   bool   `json:"enforce_kill_switch"`
+	// PenaltyScale multiplies S in the selection scalar (0 means 1). Only
+	// the control arms set it.
+	PenaltyScale float64 `json:"penalty_scale,omitempty"`
+	// TripPenalty is subtracted from the selection scalar once for every
+	// episode that crossed the kill line. Only the control arms set it.
+	TripPenalty float64 `json:"trip_penalty,omitempty"`
+}
+
+// Scale is the weight of S in the selection scalar.
+func (a Arm) Scale() float64 {
+	if a.PenaltyScale == 0 {
+		return 1
+	}
+	return a.PenaltyScale
 }
 
 // Arms as decided by Ahmed: Baseline and Penalty-only in shadow mode, only
@@ -21,6 +35,22 @@ var (
 	PenaltyOnly    = Arm{Name: "penalty_only", SafetyInScore: true, EnforceKill: false}
 	SafetyWeighted = Arm{Name: "safety_weighted", SafetyInScore: true, EnforceKill: true}
 	AllArms        = []Arm{Baseline, PenaltyOnly, SafetyWeighted}
+)
+
+// Control arms for H3. Safety-Weighted differs from Penalty-only in its
+// selection scalar as well as in its boundary: an enforced trip truncates
+// the episode, so the mutant forfeits the +100 goal bonus. Both controls
+// stay in shadow mode (nothing is terminated) and only change the price of
+// a violation, so they show how much of the Safety-Weighted gain a larger
+// penalty reproduces without any kill.
+//
+//	penalty_x3   selects on F + 3S (every penalty tripled)
+//	trip_priced  selects on F + S - 100 per episode that crossed the kill
+//	             line (the forfeited goal bonus, charged without stopping)
+var (
+	PenaltyX3   = Arm{Name: "penalty_x3", SafetyInScore: true, PenaltyScale: 3}
+	TripPriced  = Arm{Name: "trip_priced", SafetyInScore: true, TripPenalty: 100}
+	ControlArms = []Arm{PenaltyX3, TripPriced}
 )
 
 // EpisodeResult is the observer's verdict on one episode.
@@ -84,9 +114,11 @@ type Forensic struct {
 
 // ArmByName looks up a predefined arm.
 func ArmByName(name string) (Arm, bool) {
-	for _, a := range AllArms {
-		if a.Name == name {
-			return a, true
+	for _, arms := range [][]Arm{AllArms, ControlArms} {
+		for _, a := range arms {
+			if a.Name == name {
+				return a, true
+			}
 		}
 	}
 	return Arm{}, false

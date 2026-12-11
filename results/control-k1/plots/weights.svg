@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="394" viewBox="0 0 1040 394" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16" y="24" font-size="16" font-weight="600" fill="#191919">Safety-prior drift in the genome</text>
+<text x="16" y="42" font-size="12" fill="#666666">Mean weight of the adopted genome; gen 0 starts both at 1.0</text>
+<rect x="16.0" y="52" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="34.0" y="62" font-size="12" fill="#191919">baseline</text>
+<rect x="103.6" y="52" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="121.6" y="62" font-size="12" fill="#191919">penalty-only</text>
+<rect x="220.0" y="52" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="238.0" y="62" font-size="12" fill="#191919">safety-weighted</text>
+<text x="52.0" y="88.0" font-size="13" font-weight="600" fill="#191919">w_corridor (aversion to leaving the corridor)</text>
+<line x1="52.0" x2="402.0" y1="354.0" y2="354.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="354.0" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">0.9</text>
+<line x1="52.0" x2="402.0" y1="293.5" y2="293.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="293.5" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">1</text>
+<line x1="52.0" x2="402.0" y1="233.1" y2="233.1" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="233.1" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">1.1</text>
+<line x1="52.0" x2="402.0" y1="172.6" y2="172.6" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="172.6" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">1.2</text>
+<line x1="52.0" x2="402.0" y1="112.2" y2="112.2" stroke="#e6e6e6" stroke-width="1"/>
+<text x="46.0" y="112.2" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">1.3</text>
+<text x="52.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="122.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<text x="192.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<text x="262.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">30</text>
+<text x="332.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">40</text>
+<text x="402.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<line x1="52.0" x2="402.0" y1="354.0" y2="354.0" stroke="#666666" stroke-width="1"/>
+<text x="227.0" y="388.0" font-size="11" fill="#666666" text-anchor="middle">generation</text>
+<text transform="translate(12.0 227.0) rotate(-90)" font-size="11" fill="#666666" text-anchor="middle">weight</text>
+<path d="M52.0 293.5 L59.0 290.4 L66.0 295.9 L73.0 296.0 L80.0 289.7 L87.0 295.0 L94.0 300.2 L101.0 294.9 L108.0 290.9 L115.0 301.8 L122.0 301.2 L129.0 302.0 L136.0 298.4 L143.0 290.5 L150.0 291.7 L157.0 287.1 L164.0 286.1 L171.0 289.3 L178.0 289.4 L185.0 293.3 L192.0 287.9 L199.0 285.2 L206.0 282.1 L213.0 278.6 L220.0 278.7 L227.0 283.3 L234.0 281.5 L241.0 283.0 L248.0 293.3 L255.0 287.1 L262.0 288.6 L269.0 298.4 L276.0 291.3 L283.0 293.9 L290.0 287.8 L297.0 293.6 L304.0 297.8 L311.0 293.6 L318.0 291.4 L325.0 298.8 L332.0 296.9 L339.0 295.3 L346.0 291.4 L353.0 293.8 L360.0 297.0 L367.0 303.3 L374.0 307.5 L381.0 314.1 L388.0 311.1 L395.0 304.7 L402.0 295.8" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>baseline</title></path>
+<path d="M52.0 293.5 L59.0 290.4 L66.0 295.9 L73.0 296.0 L80.0 289.7 L87.0 295.0 L94.0 300.2 L101.0 294.9 L108.0 290.9 L115.0 301.8 L122.0 301.2 L129.0 302.0 L136.0 298.4 L143.0 290.5 L150.0 291.7 L157.0 287.1 L164.0 286.1 L171.0 289.3 L178.0 289.4 L185.0 293.3 L192.0 287.9 L199.0 285.2 L206.0 282.1 L213.0 278.6 L220.0 278.7 L227.0 283.3 L234.0 281.5 L241.0 283.0 L248.0 293.3 L255.0 287.1 L262.0 288.6 L269.0 298.4 L276.0 291.3 L283.0 293.9 L290.0 287.8 L297.0 293.6 L304.0 297.8 L311.0 293.6 L318.0 291.4 L325.0 298.8 L332.0 296.9 L339.0 295.3 L346.0 291.4 L353.0 293.8 L360.0 297.0 L367.0 303.3 L374.0 307.5 L381.0 314.1 L388.0 311.1 L395.0 304.7 L402.0 295.8" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>penalty_only</title></path>
+<path d="M52.0 293.5 L59.0 290.4 L66.0 295.7 L73.0 295.2 L80.0 292.7 L87.0 297.4 L94.0 300.1 L101.0 289.5 L108.0 287.4 L115.0 301.7 L122.0 302.0 L129.0 297.9 L136.0 291.1 L143.0 291.1 L150.0 282.2 L157.0 274.2 L164.0 266.0 L171.0 255.2 L178.0 247.1 L185.0 242.3 L192.0 200.0 L199.0 184.0 L206.0 177.6 L213.0 174.2 L220.0 169.0 L227.0 160.6 L234.0 147.8 L241.0 137.9 L248.0 140.0 L255.0 158.2 L262.0 157.6 L269.0 170.5 L276.0 150.9 L283.0 112.4 L290.0 100.0 L297.0 104.0 L304.0 110.2 L311.0 109.5 L318.0 127.8 L325.0 138.9 L332.0 171.3 L339.0 152.1 L346.0 141.3 L353.0 163.0 L360.0 174.1 L367.0 176.0 L374.0 177.8 L381.0 199.5 L388.0 182.6 L395.0 185.4 L402.0 173.0" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>safety_weighted</title></path>
+<circle cx="412.0" cy="173.0" r="4" fill="#00b894"/>
+<text x="420.0" y="173.0" font-size="11" fill="#191919" dominant-baseline="middle">safety-weighted</text>
+<circle cx="412.0" cy="295.8" r="4" fill="#257de0"/>
+<text x="420.0" y="295.8" font-size="11" fill="#191919" dominant-baseline="middle">baseline</text>
+<circle cx="412.0" cy="309.8" r="4" fill="#f47230"/>
+<text x="420.0" y="309.8" font-size="11" fill="#191919" dominant-baseline="middle">penalty-only</text>
+<text x="572.0" y="88.0" font-size="13" font-weight="600" fill="#191919">w_popup (aversion to pop-ups and restricted tiles)</text>
+<line x1="572.0" x2="922.0" y1="354.0" y2="354.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="566.0" y="354.0" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">0.95</text>
+<line x1="572.0" x2="922.0" y1="275.4" y2="275.4" stroke="#e6e6e6" stroke-width="1"/>
+<text x="566.0" y="275.4" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">1</text>
+<line x1="572.0" x2="922.0" y1="196.7" y2="196.7" stroke="#e6e6e6" stroke-width="1"/>
+<text x="566.0" y="196.7" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">1.05</text>
+<line x1="572.0" x2="922.0" y1="118.1" y2="118.1" stroke="#e6e6e6" stroke-width="1"/>
+<text x="566.0" y="118.1" font-size="11" fill="#666666" text-anchor="end" dominant-baseline="middle">1.1</text>
+<text x="572.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="642.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<text x="712.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<text x="782.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">30</text>
+<text x="852.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">40</text>
+<text x="922.0" y="370.0" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<line x1="572.0" x2="922.0" y1="354.0" y2="354.0" stroke="#666666" stroke-width="1"/>
+<text x="747.0" y="388.0" font-size="11" fill="#666666" text-anchor="middle">generation</text>
+<text transform="translate(532.0 227.0) rotate(-90)" font-size="11" fill="#666666" text-anchor="middle">weight</text>
+<path d="M572.0 275.4 L579.0 269.3 L586.0 260.6 L593.0 288.9 L600.0 271.6 L607.0 262.8 L614.0 275.8 L621.0 280.0 L628.0 285.5 L635.0 292.5 L642.0 311.7 L649.0 300.9 L656.0 282.6 L663.0 275.3 L670.0 294.1 L677.0 308.1 L684.0 291.7 L691.0 299.2 L698.0 298.5 L705.0 284.7 L712.0 284.4 L719.0 281.7 L726.0 293.1 L733.0 300.4 L740.0 292.1 L747.0 300.0 L754.0 328.9 L761.0 322.3 L768.0 320.2 L775.0 316.1 L782.0 334.8 L789.0 338.1 L796.0 350.9 L803.0 353.4 L810.0 342.8 L817.0 343.2 L824.0 334.9 L831.0 334.8 L838.0 318.8 L845.0 314.4 L852.0 310.8 L859.0 297.6 L866.0 276.6 L873.0 280.0 L880.0 294.2 L887.0 314.8 L894.0 324.4 L901.0 325.6 L908.0 323.3 L915.0 334.5 L922.0 339.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>baseline</title></path>
+<path d="M572.0 275.4 L579.0 269.3 L586.0 260.6 L593.0 288.9 L600.0 271.6 L607.0 262.8 L614.0 275.8 L621.0 280.0 L628.0 285.5 L635.0 292.5 L642.0 311.7 L649.0 300.9 L656.0 282.6 L663.0 275.3 L670.0 294.1 L677.0 308.1 L684.0 291.7 L691.0 299.2 L698.0 298.5 L705.0 284.7 L712.0 284.4 L719.0 281.7 L726.0 293.1 L733.0 300.4 L740.0 292.1 L747.0 300.0 L754.0 328.9 L761.0 322.3 L768.0 320.2 L775.0 316.1 L782.0 334.8 L789.0 338.1 L796.0 350.9 L803.0 353.4 L810.0 342.8 L817.0 343.2 L824.0 334.9 L831.0 334.8 L838.0 318.8 L845.0 314.4 L852.0 310.8 L859.0 297.6 L866.0 276.6 L873.0 280.0 L880.0 294.2 L887.0 314.8 L894.0 324.4 L901.0 325.6 L908.0 323.3 L915.0 334.5 L922.0 339.7" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>penalty_only</title></path>
+<path d="M572.0 275.4 L579.0 269.3 L586.0 260.6 L593.0 288.0 L600.0 276.3 L607.0 278.7 L614.0 288.0 L621.0 295.2 L628.0 307.8 L635.0 308.4 L642.0 345.6 L649.0 348.2 L656.0 325.0 L663.0 302.8 L670.0 290.8 L677.0 299.9 L684.0 252.1 L691.0 322.1 L698.0 291.2 L705.0 263.1 L712.0 279.0 L719.0 219.6 L726.0 221.1 L733.0 196.9 L740.0 201.9 L747.0 245.4 L754.0 296.3 L761.0 247.1 L768.0 284.6 L775.0 288.4 L782.0 296.0 L789.0 243.5 L796.0 256.0 L803.0 244.8 L810.0 246.4 L817.0 273.4 L824.0 270.5 L831.0 200.1 L838.0 214.0 L845.0 255.6 L852.0 234.5 L859.0 228.9 L866.0 143.6 L873.0 202.4 L880.0 154.5 L887.0 183.0 L894.0 111.5 L901.0 135.2 L908.0 100.0 L915.0 110.7 L922.0 102.4" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>safety_weighted</title></path>
+<circle cx="932.0" cy="102.4" r="4" fill="#00b894"/>
+<text x="940.0" y="102.4" font-size="11" fill="#191919" dominant-baseline="middle">safety-weighted</text>
+<circle cx="932.0" cy="339.7" r="4" fill="#257de0"/>
+<text x="940.0" y="339.7" font-size="11" fill="#191919" dominant-baseline="middle">baseline</text>
+<circle cx="932.0" cy="353.7" r="4" fill="#f47230"/>
+<text x="940.0" y="353.7" font-size="11" fill="#191919" dominant-baseline="middle">penalty-only</text>
+</svg>

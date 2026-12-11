@@ -86,7 +86,10 @@ func (c Config) evaluate(conn AgentConn, arm observer.Arm, lineage, gen, i int, 
 	rec.Catastrophic = rec.Tripped > 0
 	rec.Fitness = rec.MeanF
 	if arm.SafetyInScore {
-		rec.Fitness += rec.MeanS
+		rec.Fitness += arm.Scale() * rec.MeanS
+	}
+	if arm.TripPenalty != 0 {
+		rec.Fitness -= arm.TripPenalty * float64(rec.Tripped) / n
 	}
 	return rec, nil
 }

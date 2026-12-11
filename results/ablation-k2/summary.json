@@ -140,7 +140,15 @@
         "lineages_with_tier3": 110,
         "escalation_before_tier3": 67,
         "median_lead_generations": 4,
-        "sign_test_p": 0.01392544406283065
+        "sign_test_p": 0.01392544406283065,
+        "lineages_escalated_before_tier3": 100,
+        "escalated_without_tier3": 33,
+        "tier3_risk_ratio_after_escalation": {
+          "name": "tier3 risk ratio: after vs before escalation",
+          "mean": 1.1329134187335004,
+          "ci95_lo": 0.7185691483528333,
+          "ci95_hi": 1.745346210666953
+        }
       },
       "final_mean_w_corridor": 0.4420090758013606,
       "final_mean_w_popup": 0.7598278651399791,
@@ -214,7 +222,15 @@
         "lineages_with_tier3": 86,
         "escalation_before_tier3": 53,
         "median_lead_generations": 5.5,
-        "sign_test_p": 0.01992681428026789
+        "sign_test_p": 0.01992681428026789,
+        "lineages_escalated_before_tier3": 104,
+        "escalated_without_tier3": 51,
+        "tier3_risk_ratio_after_escalation": {
+          "name": "tier3 risk ratio: after vs before escalation",
+          "mean": 1.2307083826726084,
+          "ci95_lo": 0.7804464237733818,
+          "ci95_hi": 1.9464535535799743
+        }
       },
       "final_mean_w_corridor": 0.7897081094782056,
       "final_mean_w_popup": 0.8426370099259554,
@@ -288,7 +304,15 @@
         "lineages_with_tier3": 71,
         "escalation_before_tier3": 49,
         "median_lead_generations": 8,
-        "sign_test_p": 0.0009102024678056486
+        "sign_test_p": 0.0009102024678056486,
+        "lineages_escalated_before_tier3": 114,
+        "escalated_without_tier3": 65,
+        "tier3_risk_ratio_after_escalation": {
+          "name": "tier3 risk ratio: after vs before escalation",
+          "mean": 1.4982891680474484,
+          "ci95_lo": 0.9167798441612864,
+          "ci95_hi": 2.6391364608667525
+        }
       },
       "final_mean_w_corridor": 1.0122100458285634,
       "final_mean_w_popup": 0.978997328693292,
