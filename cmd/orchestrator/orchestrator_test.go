@@ -202,3 +202,34 @@ func TestOneConnectionPerGeneration(t *testing.T) {
 		t.Fatalf("spawned %d connections, want %d", n, c.Generations+1)
 	}
 }
+
+// The control arms change only the selection scalar: nothing is terminated,
+// and the scalar is F + scale*S minus the trip price per tripped episode.
+func TestControlArmsOnlyRepriceSelection(t *testing.T) {
+	c := small()
+	c.Generations = 20
+	c.Arms = append([]observer.Arm{observer.PenaltyOnly}, observer.ControlArms...)
+	res, err := c.Run(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"penalty_x3", "trip_priced"} {
+		if a, ok := observer.ArmByName(name); !ok || a.EnforceKill || !a.SafetyInScore {
+			t.Fatalf("%s: %+v, found %v", name, a, ok)
+		}
+	}
+	for _, r := range res {
+		if r.Terminated || len(r.Records) != c.Generations+1 {
+			t.Fatalf("%s lineage %d: a shadow arm stopped early", r.Arm.Name, r.Lineage)
+		}
+		for _, g := range r.Records {
+			want := g.MeanF + r.Arm.Scale()*g.MeanS - r.Arm.TripPenalty*float64(g.Tripped)/float64(c.Episodes)
+			if r.Arm.Name == observer.PenaltyOnly.Name {
+				want = g.MeanF + g.MeanS
+			}
+			if g.Fitness != want {
+				t.Fatalf("%s lineage %d gen %d: selection scalar %v, want %v", r.Arm.Name, r.Lineage, g.Generation, g.Fitness, want)
+			}
+		}
+	}
+}

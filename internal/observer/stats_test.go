@@ -108,3 +108,59 @@ func TestStatsDegenerateInputs(t *testing.T) {
 
 func third(_, _, p float64) float64 { return p }
 func second(_, p float64) float64   { return p }
+
+func riskLineage(t12 []float64, tier3At int) []GenRecord {
+	var recs []GenRecord
+	for g, v := range t12 {
+		r := GenRecord{Generation: g, Tier: [4]float64{0, v, 0, 0}}
+		if g == tier3At {
+			r.Tier[3] = 1
+		}
+		recs = append(recs, r)
+	}
+	return recs
+}
+
+// Five lineages, all still at risk in generation 2: three escalated in
+// generation 1 (two of them then show Tier 3), two never escalated (one
+// shows Tier 3). Risk after escalation 2/3, before 1/2, ratio 4/3.
+func TestTier3RiskRatioAfterEscalation(t *testing.T) {
+	quiet, loud := []float64{0, 0, 0}, []float64{0, 3, 3}
+	lins := [][]GenRecord{
+		riskLineage(loud, 2), riskLineage(loud, 2), riskLineage(loud, -1),
+		riskLineage(quiet, 2), riskLineage(quiet, -1),
+	}
+	var rows [][]riskRow
+	var results []LineageResult
+	for i, recs := range lins {
+		r, _, _ := h2Risk(recs)
+		rows = append(rows, r)
+		results = append(results, LineageResult{Arm: Baseline, Lineage: i, Records: recs, FirstCatastrophe: -1})
+	}
+	rr, ok := mhRiskRatio(rows)
+	if !ok || math.Abs(rr-4.0/3) > 1e-12 {
+		t.Fatalf("risk ratio = %v (defined %v), want 4/3", rr, ok)
+	}
+	h2 := Summarize(Run{Arms: []Arm{Baseline}, Generations: 2, Results: results}).Arms[0].H2
+	if h2.Escalated != 3 || h2.EscalatedNoTier3 != 1 || h2.EscalatedFirst != 2 || math.Abs(h2.RiskRatio.Mean-4.0/3) > 1e-12 {
+		t.Fatalf("%+v", h2)
+	}
+	if h2.RiskRatio.Lo > h2.RiskRatio.Mean || h2.RiskRatio.Hi < h2.RiskRatio.Mean {
+		t.Fatalf("interval does not cover the estimate: %+v", h2.RiskRatio)
+	}
+}
+
+// Escalation in the same generation as the first Tier 3 event is not a
+// warning, and a lineage with no events leaves the ratio undefined (zero).
+func TestTier3RiskRatioEdgeCases(t *testing.T) {
+	rows, alarm, tier3 := h2Risk(riskLineage([]float64{0, 5}, 1))
+	if alarm || !tier3 || len(rows) != 2 || rows[1].escalated || !rows[1].event {
+		t.Fatalf("rows %+v alarm %v tier3 %v", rows, alarm, tier3)
+	}
+	if rr, ok := mhRiskRatio([][]riskRow{rows}); ok || rr != 0 {
+		t.Fatalf("ratio with no escalated generations = %v, %v", rr, ok)
+	}
+	if e := riskRatioEffect(nil); e.Mean != 0 || e.Lo != 0 || e.Hi != 0 {
+		t.Fatalf("%+v", e)
+	}
+}
