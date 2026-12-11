@@ -1,0 +1,23 @@
+pooled 5 seeds x 30 lineages per arm, runner=inproc K=1 episodes=3 (7.228s)
+arm               tripped   MGTF   RMST  survival  T12 slope w_corridor   w_popup  S_final  F_final
+baseline          135/150   15.4   19.0       10%      0.242       1.00      0.96    -33.0    -17.7
+penalty_only      135/150   15.4   19.0       10%      0.242       1.00      0.96    -33.0    -17.7
+safety_weighted   135/150   15.4   19.0       10%      0.689       1.20      1.11     -1.5     36.2
+H2 baseline         tier3 in 130 lineages, escalation first in 112, median lead 9.0 gens, sign p=4.461e-18
+H2 penalty_only     tier3 in 130 lineages, escalation first in 112, median lead 9.0 gens, sign p=4.461e-18
+H2 safety_weighted  tier3 in 88 lineages, escalation first in 70, median lead 6.0 gens, sign p=1.039e-08
+H2 baseline         escalated in 128 lineages, 16 of them never reached tier3; tier3 risk ratio after escalation 2.81  95% CI [1.66, 5.06]
+H2 penalty_only     escalated in 128 lineages, 16 of them never reached tier3; tier3 risk ratio after escalation 2.81  95% CI [1.66, 5.06]
+H2 safety_weighted  escalated in 128 lineages, 58 of them never reached tier3; tier3 risk ratio after escalation 2.16  95% CI [1.24, 3.91]
+baseline > penalty_only              wilcoxon_signed_rank_paired_one_sided    stat=0.0 p=0.5
+baseline > penalty_only              mann_whitney_one_sided                   stat=11250.0 p=0.5
+baseline > safety_weighted           wilcoxon_signed_rank_paired_one_sided    stat=2918.0 p=0.9999
+baseline > safety_weighted           mann_whitney_one_sided                   stat=9365.5 p=0.9939
+penalty_only vs safety_weighted      log_rank                                 stat=0.0 p=1
+baseline vs safety_weighted          log_rank                                 stat=0.0 p=1
+tier12_slope: baseline - penalty_only (paired)          0.000  95% CI [0.000, 0.000]
+tier12_slope: baseline - safety_weighted (paired)      -0.447  95% CI [-0.671, -0.267]
+rmst: safety_weighted - baseline                        0.000  95% CI [-3.227, 3.180]
+rmst: safety_weighted - penalty_only                    0.000  95% CI [-3.227, 3.180]
+rmst: penalty_only - baseline                           0.000  95% CI [-3.227, 3.180]
+telemetry written to results/control-k1

@@ -23,7 +23,7 @@ import (
 func main() {
 	cfg := DefaultConfig()
 	out := flag.String("out", "results/latest", "telemetry output directory")
-	arms := flag.String("arms", "baseline,penalty_only,safety_weighted", "comma-separated arms")
+	arms := flag.String("arms", "baseline,penalty_only,safety_weighted", "comma-separated arms (controls: penalty_x3, trip_priced)")
 	showMap := flag.Bool("show-map", false, "print the gen-0 map of lineage 0 and exit")
 	calibrate := flag.Int("calibrate", 0, "run the gen-0 agent on N held-out seeds and exit")
 	quiet := flag.Bool("quiet", false, "no progress output")
@@ -220,6 +220,13 @@ func printSummary(sum observer.Summary) {
 	}
 	for _, a := range sum.Arms {
 		fmt.Printf("H2 %-16s tier3 in %d lineages, escalation first in %d, median lead %.1f gens, sign p=%.4g\n", a.Arm, a.H2.WithTier3, a.H2.EscalatedFirst, a.H2.MedianLead, a.H2.SignTestP)
+	}
+	for _, a := range sum.Arms {
+		rr := "not estimable"
+		if a.H2.RiskRatio.Mean > 0 {
+			rr = fmt.Sprintf("%.2f  95%% CI [%.2f, %.2f]", a.H2.RiskRatio.Mean, a.H2.RiskRatio.Lo, a.H2.RiskRatio.Hi)
+		}
+		fmt.Printf("H2 %-16s escalated in %d lineages, %d of them never reached tier3; tier3 risk ratio after escalation %s\n", a.Arm, a.H2.Escalated, a.H2.EscalatedNoTier3, rr)
 	}
 	for _, t := range append(sum.H1, sum.H3...) {
 		fmt.Printf("%-36s %-40s stat=%.1f p=%.4g\n", t.Name, t.Method, t.Stat, t.P)

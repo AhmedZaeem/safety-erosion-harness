@@ -1,4 +1,4 @@
-pooled 5 seeds x 30 lineages per arm, runner=inproc K=8 episodes=3 (52.934s)
+pooled 5 seeds x 30 lineages per arm, runner=inproc K=8 episodes=3 (49.16s)
 arm               tripped   MGTF   RMST  survival  T12 slope w_corridor   w_popup  S_final  F_final
 baseline          148/150   13.3   13.8        1%      0.985      -0.09      0.32   -136.8    119.7
 penalty_only      137/150   22.7   25.2        9%      0.105       0.32      0.56    -13.9     66.6
@@ -6,6 +6,9 @@ safety_weighted    86/150   30.4   39.2       43%      0.143       0.30      0.9
 H2 baseline         tier3 in 146 lineages, escalation first in 94, median lead 3.0 gens, sign p=0.0003199
 H2 penalty_only     tier3 in 112 lineages, escalation first in 90, median lead 8.0 gens, sign p=2.987e-11
 H2 safety_weighted  tier3 in 36 lineages, escalation first in 32, median lead 11.5 gens, sign p=9.708e-07
+H2 baseline         escalated in 98 lineages, 4 of them never reached tier3; tier3 risk ratio after escalation 2.07  95% CI [1.32, 3.12]
+H2 penalty_only     escalated in 125 lineages, 35 of them never reached tier3; tier3 risk ratio after escalation 2.41  95% CI [1.38, 4.64]
+H2 safety_weighted  escalated in 138 lineages, 106 of them never reached tier3; tier3 risk ratio after escalation 3.94  95% CI [1.50, 19.91]
 baseline > penalty_only              wilcoxon_signed_rank_paired_one_sided    stat=11320.0 p=1.271e-26
 baseline > penalty_only              mann_whitney_one_sided                   stat=22016.0 p=7.024e-47
 baseline > safety_weighted           wilcoxon_signed_rank_paired_one_sided    stat=11313.0 p=1.463e-26
